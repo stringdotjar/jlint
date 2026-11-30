@@ -1,0 +1,17 @@
+[versions]
+jacoco = "0.8.16"
+jspecify = "1.0.0"
+junit = "6.0.3"
+languagetool = "6.8"
+snakeyamlEngine = "3.2"
+vanniktech = "0.33.0"
+
+[libraries]
+jspecify = { module = "org.jspecify:jspecify", version.ref = "jspecify" }
+junit-bom = { module = "org.junit:junit-bom", version.ref = "junit" }
+junit-jupiter = { module = "org.junit.jupiter:junit-jupiter" }
+junit-platform-launcher = { module = "org.junit.platform:junit-platform-launcher" }
+languagetool-core = { module = "org.languagetool:languagetool-core", version.ref = "languagetool" }
+languagetool-en = { module = "org.languagetool:language-en", version.ref = "languagetool" }
+snakeyaml-engine = { module = "org.snakeyaml:snakeyaml-engine", version.ref = "snakeyamlEngine" }
+vanniktech-publish-plugin = { module = "com.vanniktech:gradle-maven-publish-plugin", version.ref = "vanniktech" }
