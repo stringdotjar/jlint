@@ -153,6 +153,14 @@ class LintRunnerTest {
   }
 
   @Test
+  void checkModeNotesAnEnabledLanguageToolWithoutItsRule() throws Exception {
+    source("class A {}\n");
+    Files.writeString(dir.resolve("jlint.yml"), CONFIG + "grammar:\n  languagetool:\n    enabled: true\n");
+    new LintRunner().run(params(JlintWorkParameters.CHECK));
+    assertTrue(out().contains("jlint: grammar.languagetool.enabled is true, but the languagetool rule"), out());
+  }
+
+  @Test
   void fixModeRewritesFilesAndDryRunOnlyPrintsADiff() throws Exception {
     Path file = source("class A {\n  // TODO one\n}\n");
     Params dry = params(JlintWorkParameters.FIX);

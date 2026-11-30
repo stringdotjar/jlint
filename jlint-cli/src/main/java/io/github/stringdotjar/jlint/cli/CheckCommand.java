@@ -10,6 +10,7 @@ import io.github.stringdotjar.jlint.api.Level;
 import io.github.stringdotjar.jlint.api.Plurals;
 import io.github.stringdotjar.jlint.config.ConfigException;
 import io.github.stringdotjar.jlint.engine.LintResult;
+import io.github.stringdotjar.jlint.engine.Linter;
 import java.io.IOException;
 import java.util.List;
 import java.util.Set;
@@ -41,6 +42,12 @@ final class CheckCommand {
     LintResult result = prepared.linter().lint(prepared.request());
     for (String note : result.notes()) {
       env.status(note);
+    }
+    if (prepared.selected().isEmpty() || prepared.selected().contains("languagetool")) {
+      @Nullable String missing = Linter.languageToolNote(prepared.config(), rules.registry());
+      if (missing != null) {
+        env.status(missing);
+      }
     }
     List<Finding> findings = prepared.select(result.findings());
     Reports.write(env, targets, findings, prepared.context());

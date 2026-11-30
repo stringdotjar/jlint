@@ -125,9 +125,14 @@ The jlint API is built for Java 25, so a rule project needs a Java 25 toolchain.
 ## LanguageTool does not seem to run
 
 On the command line, `grammar.languagetool.enabled: true` only has an effect when the LanguageTool jars are passed
-with `--rules-path`; without them the run looks normal but no grammar findings appear. Check with
-`jlint rules --rules-path <folder> | grep languagetool`: if the rule is listed, the jars are found. In Gradle the plugin
-adds them by itself. See [page 8](08-docs-and-grammar.md#turning-it-on).
+with `--rules-path`. Without them no grammar findings appear, and `jlint check` prints one note that says so:
+
+```text
+jlint: grammar.languagetool.enabled is true, but the languagetool rule is not installed, so no LanguageTool checks ran. ...
+```
+
+To check that the jars are found, run `jlint rules --rules-path <folder> | grep languagetool`: if the rule is listed,
+the jars are found. In Gradle the plugin adds them by itself. See [page 8](08-docs-and-grammar.md#turning-it-on).
 
 ## Still stuck?
 

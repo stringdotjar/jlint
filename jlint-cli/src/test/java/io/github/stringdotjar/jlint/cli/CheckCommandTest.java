@@ -78,6 +78,25 @@ class CheckCommandTest {
   }
 
   @Test
+  void enabledLanguageToolWithoutItsRuleAddsOneNote() throws IOException {
+    project.write("jlint.yml", Project.CONFIG + "grammar:\n  languagetool:\n    enabled: true\n");
+    project.write("src/A.java", "class A {}\n");
+    Project.Result result = project.check("src");
+    assertEquals(0, result.status());
+    assertTrue(result.err().contains("the languagetool rule is not installed"), result.err());
+    assertTrue(result.err().contains("--rules-path"), result.err());
+    assertEquals(1, result.err().split("not installed", -1).length - 1);
+    Project.Result off = project.check("--rule", "fixture/no-todo", "src");
+    assertFalse(off.err().contains("not installed"), off.err());
+  }
+
+  @Test
+  void languageToolStaysQuietWhenItIsNotEnabled() throws IOException {
+    project.write("src/A.java", "class A {}\n");
+    assertFalse(project.check("src").err().contains("languagetool"));
+  }
+
+  @Test
   void reportOptionWritesFilesBesideTheConsole() throws IOException {
     project.write("src/A.java", "class A { // TODO\n}\n");
     Project.Result result = project.check("--report", "sarif=out/jlint.sarif", "--report=json=out/jlint.json",

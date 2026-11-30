@@ -32,6 +32,7 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Properties;
 import java.util.ServiceLoader;
+import org.jspecify.annotations.Nullable;
 
 /**
  * Runs the linter for the Gradle plugin; it is found with {@link ServiceLoader} inside the worker process.
@@ -74,7 +75,7 @@ public final class LintRunner implements JlintRunner {
     switch (parameters.getMode().get()) {
       case JlintWorkParameters.FIX -> fix(parameters, linter, request, context, result);
       case JlintWorkParameters.BASELINE -> baseline(parameters, linter, request, result);
-      default -> check(parameters, linter, request, context, result);
+      default -> check(parameters, linter, request, context, result, Linter.languageToolNote(config, registry));
     }
   }
 
@@ -102,10 +103,13 @@ public final class LintRunner implements JlintRunner {
   }
 
   private static void check(JlintWorkParameters parameters, Linter linter, LintRequest request,
-      ReportContext context, Properties result) throws IOException {
+      ReportContext context, Properties result, @Nullable String languageToolNote) throws IOException {
     LintResult lint = linter.lint(request);
     for (String note : lint.notes()) {
       System.out.println("jlint: " + note);
+    }
+    if (languageToolNote != null) {
+      System.out.println("jlint: " + languageToolNote);
     }
     report(parameters.getReports().get(), lint.findings(), context);
     counts(result, lint);

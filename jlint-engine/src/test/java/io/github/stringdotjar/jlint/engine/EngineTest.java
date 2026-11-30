@@ -45,6 +45,18 @@ class EngineTest {
   }
 
   @Test
+  void languageToolNoteAppearsOnlyWhenEnabledAndTheRuleIsMissing() {
+    RuleRegistry registry = Fx.registry();
+    JlintConfig off = Fx.config(registry, dir, "");
+    JlintConfig on = Fx.config(registry, dir, "grammar:\n  languagetool:\n    enabled: true\n");
+    assertEquals(null, Linter.languageToolNote(off, registry));
+    String note = Linter.languageToolNote(on, registry);
+    assertTrue(note != null && note.contains("--rules-path") && note.contains("Gradle plugin"), note);
+    RuleRegistry installed = Fx.registry(Fx.text("languagetool", "x"));
+    assertEquals(null, Linter.languageToolNote(on, installed));
+  }
+
+  @Test
   void missingRootFailsTheRun() {
     Linter linter = linter("");
     LintRequest request = LintRequest.builder().baseDirectory(dir).root(Path.of("nowhere")).build();

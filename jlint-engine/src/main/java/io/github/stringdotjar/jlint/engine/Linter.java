@@ -113,6 +113,8 @@ public final class Linter {
   private static final String EMPTY_CLASSPATH =
       Path.of(System.getProperty("java.io.tmpdir"), "jlint-empty-classpath-4f2c9a7e").toString();
 
+  private static final String LANGUAGETOOL_RULE = "languagetool";
+
   private final RuleRegistry registry;
   private final JlintConfig config;
   private final ProseSource prose;
@@ -141,6 +143,27 @@ public final class Linter {
     this.config = config;
     this.prose = prose;
     this.ruleDigest = ruleDigest(registry);
+  }
+
+  /**
+   * Returns a note for the case that LanguageTool is switched on but its rule is not installed.
+   *
+   * <p>The configuration switch {@code grammar.languagetool.enabled} only has an effect when the optional
+   * {@code languagetool} rule is on the class path. Without the rule the switch silently does nothing, so a run
+   * should tell the user how to add it. Pass the registry with every installed rule, not a registry narrowed to a
+   * few rules.
+   *
+   * @param config the resolved configuration
+   * @param registry the installed rules
+   * @return the note, or {@code null} when LanguageTool is off or its rule is available
+   */
+  public static @Nullable String languageToolNote(JlintConfig config, RuleRegistry registry) {
+    if (!config.settings().languageTool() || registry.meta(LANGUAGETOOL_RULE).isPresent()) {
+      return null;
+    }
+    return "grammar.languagetool.enabled is true, but the " + LANGUAGETOOL_RULE + " rule is not installed, so no "
+        + "LanguageTool checks ran. On the command line, pass the jlint-languagetool jars with --rules-path "
+        + "(see the handbook, page 8). The Gradle plugin adds them by itself.";
   }
 
   /**
