@@ -38,3 +38,13 @@ mavenPublishing {
     }
   }
 }
+
+// Integration tests of the Gradle plugin resolve jlint from this repository under the root build directory.
+publishing {
+  repositories {
+    maven {
+      name = "testRepo"
+      url = uri(rootProject.layout.buildDirectory.dir("test-repo"))
+    }
+  }
+}

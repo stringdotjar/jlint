@@ -26,5 +26,6 @@ include(
   "jlint-report",
   "jlint-cli",
   "jlint-gradle",
+  "jlint-gradle-worker",
   "jlint-docs",
 )
