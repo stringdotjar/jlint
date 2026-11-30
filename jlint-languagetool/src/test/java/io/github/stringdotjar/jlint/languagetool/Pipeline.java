@@ -66,6 +66,16 @@ final class Pipeline {
     }
   }
 
+  List<String> notes(String source) {
+    Path dir = tempDir();
+    try {
+      Path file = write(dir, source);
+      return linter(dir).lint(request(dir, file)).notes();
+    } finally {
+      delete(dir);
+    }
+  }
+
   String fix(String source) {
     Path dir = tempDir();
     try {

@@ -57,6 +57,11 @@ import org.jspecify.annotations.Nullable;
  * can only produce false alarms. Matches are mapped back to exact source offsets. The fix replaces the matched text
  * when LanguageTool offers exactly one suggestion and the matched characters are copied one to one from the source.
  *
+ * <p>LanguageTool ignores ids it does not know, so a typo in {@code disabled-rules}, {@code enabled-rules} or
+ * {@code disabled-categories} would silently do nothing. Listing the known ids needs the engine, which takes seconds
+ * to load, so the check cannot run when the configuration loads. Instead the rule adds one run note for each unknown
+ * id as soon as it checks its first text.
+ *
  * <p>Results are cached by a hash of the text and the options, and each thread owns its own LanguageTool engine,
  * because the engine is not thread safe.
  */
@@ -135,8 +140,15 @@ public final class LanguageToolRule implements Rule {
     }
     Settings settings = new Settings(context.options().stringList("disabled-rules"),
         context.options().stringList("enabled-rules"), context.options().stringList("disabled-categories"), ignore);
+    boolean noted = false;
     for (Prose piece : context.prose()) {
       if (kinds.contains(piece.kind()) && piece.text().length() <= maxLength && words(piece.text()) >= minWords) {
+        if (!noted) {
+          noted = true;
+          for (String problem : Checker.unknownIds(settings)) {
+            context.note(problem);
+          }
+        }
         check(context, piece, settings);
       }
     }

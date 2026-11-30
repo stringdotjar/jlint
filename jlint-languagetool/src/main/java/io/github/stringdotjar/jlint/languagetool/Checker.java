@@ -11,6 +11,7 @@ import java.nio.charset.StandardCharsets;
 import java.security.MessageDigest;
 import java.security.NoSuchAlgorithmException;
 import java.util.ArrayList;
+import java.util.HashSet;
 import java.util.HexFormat;
 import java.util.List;
 import java.util.Locale;
@@ -22,6 +23,7 @@ import java.util.regex.Pattern;
 import org.languagetool.JLanguageTool;
 import org.languagetool.Languages;
 import org.languagetool.rules.CategoryId;
+import org.languagetool.rules.Rule;
 import org.languagetool.rules.RuleMatch;
 
 /**
@@ -66,6 +68,37 @@ final class Checker {
   }
 
   /**
+   * Finds the rule and category ids of the settings that this LanguageTool version does not know.
+   *
+   * <p>LanguageTool silently ignores unknown ids, so a typo in a configuration would otherwise do nothing and
+   * nobody would notice. Listing the known ids needs a loaded engine, which is why this is a note at run time and
+   * not a check when the configuration loads.
+   *
+   * @param settings the settings to check
+   * @return one sentence for every unknown id, in option order; empty if every id is known
+   */
+  static List<String> unknownIds(Settings settings) {
+    Engine engine = engine(settings);
+    List<String> problems = new ArrayList<>();
+    for (String id : settings.disabledRules()) {
+      if (!engine.rules.contains(id)) {
+        problems.add(unknown("disabled-rules", id, "rule"));
+      }
+    }
+    for (String id : settings.enabledRules()) {
+      if (!engine.rules.contains(id)) {
+        problems.add(unknown("enabled-rules", id, "rule"));
+      }
+    }
+    for (String id : settings.disabledCategories()) {
+      if (!engine.categories.contains(id)) {
+        problems.add(unknown("disabled-categories", id, "category"));
+      }
+    }
+    return problems;
+  }
+
+  /**
    * Returns how many texts were really sent to LanguageTool since the JVM started.
    *
    * @return the number of uncached checks
@@ -79,12 +112,22 @@ final class Checker {
     CACHE.clear();
   }
 
-  private static List<Hit> run(String text, Settings settings) {
+  private static String unknown(String option, String id, String kind) {
+    return "Rule 'languagetool' lists '" + id + "' in its " + option + " option, but this version of LanguageTool has "
+        + "no " + kind + " with that id, so the entry does nothing. Check the spelling.";
+  }
+
+  private static Engine engine(Settings settings) {
     Engine engine = ENGINE.get();
     if (engine == null || !engine.signature.equals(settings.signature())) {
       engine = new Engine(settings);
       ENGINE.set(engine);
     }
+    return engine;
+  }
+
+  private static List<Hit> run(String text, Settings settings) {
+    Engine engine = engine(settings);
     CHECKS.incrementAndGet();
     List<RuleMatch> matches;
     try {
@@ -173,10 +216,16 @@ final class Checker {
 
     private final String signature;
     private final JLanguageTool tool;
+    private final Set<String> rules = new HashSet<>();
+    private final Set<String> categories = new HashSet<>();
 
     Engine(Settings settings) {
       this.signature = settings.signature();
       this.tool = new JLanguageTool(Languages.getLanguageForShortCode("en-US"));
+      for (Rule rule : tool.getAllRules()) {
+        rules.add(rule.getId());
+        categories.add(rule.getCategory().getId().toString());
+      }
       for (String category : settings.disabledCategories()) {
         tool.disableCategory(new CategoryId(category));
       }

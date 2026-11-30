@@ -6,13 +6,17 @@
 package io.github.stringdotjar.jlint.languagetool;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
+import io.github.stringdotjar.jlint.api.CodeExample;
 import io.github.stringdotjar.jlint.api.Finding;
 import io.github.stringdotjar.jlint.api.Level;
 import io.github.stringdotjar.jlint.api.Rule;
+import io.github.stringdotjar.jlint.api.RuleOptions;
 import io.github.stringdotjar.jlint.api.RuleProvider;
+import io.github.stringdotjar.jlint.languagetool.Checker.Settings;
 import java.io.IOException;
 import java.io.InputStream;
 import java.nio.charset.StandardCharsets;
@@ -20,6 +24,7 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 import java.util.ServiceLoader;
+import java.util.Set;
 import org.junit.jupiter.api.Test;
 
 class LanguageToolRuleTest {
@@ -45,6 +50,34 @@ class LanguageToolRuleTest {
     long before = Checker.checks();
     assertTrue(own(Pipeline.disabled().lint(WRONG)).isEmpty());
     assertEquals(before, Checker.checks());
+  }
+
+  @Test
+  void examplesBehaveAsLabeled() {
+    for (CodeExample example : new LanguageToolRule().meta().examples()) {
+      int own = own(Pipeline.enabled(example.options()).lint(example.code())).size();
+      assertEquals(example.compliant(), own == 0, example.code());
+    }
+  }
+
+  @Test
+  void defaultIdsAreKnownToLanguageTool() {
+    RuleOptions options = RuleOptions.defaults(new LanguageToolRule().meta());
+    Settings defaults = new Settings(options.stringList("disabled-rules"), options.stringList("enabled-rules"),
+        options.stringList("disabled-categories"), Set.of());
+    assertTrue(Checker.unknownIds(defaults).isEmpty(), Checker.unknownIds(defaults).toString());
+    assertFalse(defaults.disabledRules().isEmpty());
+  }
+
+  @Test
+  void unknownIdsBecomeNotes() {
+    List<String> notes = Pipeline.enabled(Map.of("disabled-rules", List.of("THIS_NNS", "NO_SUCH_RULE"),
+        "enabled-rules", List.of("ALSO_MISSING"), "disabled-categories", List.of("NOT_A_CATEGORY"))).notes(WRONG);
+    assertEquals(3, notes.size(), notes.toString());
+    assertTrue(notes.get(0).contains("'NO_SUCH_RULE'") && notes.get(0).contains("disabled-rules"), notes.get(0));
+    assertTrue(notes.get(1).contains("'ALSO_MISSING'"), notes.get(1));
+    assertTrue(notes.get(2).contains("'NOT_A_CATEGORY'") && notes.get(2).contains("category"), notes.get(2));
+    assertTrue(Pipeline.enabled(Map.of("disabled-rules", List.of("THIS_NNS"))).notes(WRONG).isEmpty());
   }
 
   @Test

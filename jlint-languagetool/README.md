@@ -56,6 +56,10 @@ between runs.
 | `min-words`          | `4`                                       | Shorter prose is skipped.                                            |
 | `max-prose-length`   | `4000`                                    | Longer prose is skipped.                                             |
 
+LanguageTool ignores ids it does not know, so a typo in `disabled-rules`, `enabled-rules` or `disabled-categories` would
+do nothing. Loading the list of known ids needs the engine, so the check cannot run when the configuration loads;
+instead the run prints one note for each unknown id after the first text is checked.
+
 Spelling is switched off by default because the `spelling` rule of `jlint-grammar` covers it and knows about
 identifiers. Rule ids appear in each message, for example `(THIS_NNS)`, so you can copy one into `disabled-rules`.
 
