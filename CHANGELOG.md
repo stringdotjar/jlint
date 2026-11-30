@@ -40,3 +40,6 @@ The first stable release.
   so internal helpers and overriding methods are not forced to repeat every tag.
 - **Package bans.** The `apis` option of `banned-apis` accepts packages: `java.lang.foreign` or `java.lang.foreign.*`
   for the types of one package, and `java.lang.foreign.**` to include its subpackages.
+- **Handbook.** A beginner-friendly guide in `handbook/` that covers installing, configuring, running and fixing,
+  suppressions and baselines, overrides, typed rules, documentation and grammar checks, performance rules, writing a
+  custom rule, and troubleshooting.

@@ -118,6 +118,9 @@ option of a command.
 
 ## Documentation
 
+New to jlint? Start with the [handbook](handbook/README.md), a short, beginner-friendly guide from installing jlint
+to writing your own rules.
+
 - [Rule reference](docs/rules/README.md): every rule with its options, defaults, configuration snippet and examples.
 - [Configuration](docs/configuration.md): every key of `jlint.yml`, path patterns, suppressions and editor
   completion.
@@ -125,7 +128,7 @@ option of a command.
 - [JSON Schema](docs/jlint.schema.json) of `jlint.yml` for editors.
 
 These pages are generated from the rule metadata by `./gradlew generateDocs`, and the build fails when they are out
-of date, so they always match the code. A full handbook is planned.
+of date, so they always match the code.
 
 ## Modules
 
