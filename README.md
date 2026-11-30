@@ -96,6 +96,44 @@ The built-in documentation rules work the same for classic Javadoc comments and 
 `jlint:recommended` reports most of them as warnings (`comment-markup` and `method-parens` as info) and leaves
 `doc-style` and `banned-phrases` off; `jlint:strict` raises the warnings to errors.
 
+## Command line
+
+Download the release zip (`jlint-<version>.zip`) and put its `bin` directory on your `PATH`, or run the single jar
+directly with `java -jar jlint-cli-<version>-all.jar`. Both need Java 25 or newer; the `bin/jlint` and `bin/jlint.bat`
+wrappers print a clear error otherwise. The jar contains the engine, the built-in rules and the grammar rules. The
+optional LanguageTool rules are not inside it (they are large): add them, and any third-party rule jars, with
+`--rules-path`.
+
+```sh
+jlint init                                  # write a starter jlint.yml
+jlint check                                 # lint the current directory
+jlint check --changed                       # only files git reports as modified, added or untracked
+jlint check src --format json               # one report on stdout: console (default), json, sarif or github
+jlint check --report sarif=build/jlint.sarif --report json=build/jlint.json
+jlint check --max-warnings 0                # warnings fail the run too
+jlint fix --dry-run                         # print the diff of the safe fixes; exit 1 if there are any
+jlint fix --passes 5
+jlint baseline                              # record today's findings in jlint-baseline.yml
+jlint explain naming                        # options, defaults and examples of one rule
+jlint rules --format json                   # every rule
+jlint schema --output jlint.schema.json     # JSON Schema of jlint.yml for editor completion
+```
+
+Exit status: `0` when clean (or only warnings within `--max-warnings`), `1` when there are lint errors (or a dry
+run would change files), `2` for bad usage, an invalid configuration or an I/O problem.
+
+Global options work with every command: `--config <file>` (default: the closest `jlint.yml` or `jlint.yaml`,
+searching upward from the base directory), `--base-dir <dir>` (default: the current directory), `--cache-dir <dir>`
+and `--no-cache` (the default cache is `<base-dir>/build/jlint-cache` when a `build` directory exists, otherwise a
+per-project directory under the system temp directory), `--rules-path <jars>` (a jar, a directory of jars or a list
+separated by the path separator), `--quiet` and `--version`. Run `jlint <command> --help` for the options of a
+command.
+
+Reports: every `--format` without a following `--output` is printed to stdout (one at most, console by default),
+`--output <file>` writes the `--format` just before it to a file, and `--report <format>=<file>` is shorthand for
+that pair. For the typed rules pass `--typed`, or just `--classpath <path-list>` (which implies it), and
+`--release <n>`. `--rule <id>` (repeatable) runs only the named rules, still using their configured options.
+
 ## Modules
 
 | Module               | Purpose                                                                         |
