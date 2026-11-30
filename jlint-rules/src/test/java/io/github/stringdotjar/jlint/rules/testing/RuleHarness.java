@@ -19,6 +19,7 @@ import io.github.stringdotjar.jlint.config.ConfigLoader;
 import io.github.stringdotjar.jlint.config.JlintConfig;
 import io.github.stringdotjar.jlint.doc.ProseExtractor;
 import io.github.stringdotjar.jlint.engine.EngineRuleProvider;
+import io.github.stringdotjar.jlint.engine.EngineRules;
 import io.github.stringdotjar.jlint.engine.LintRequest;
 import io.github.stringdotjar.jlint.engine.Linter;
 import java.io.IOException;
@@ -306,8 +307,12 @@ public final class RuleHarness {
     Map<String, Object> entry = new LinkedHashMap<>();
     entry.put("level", "warn");
     entry.putAll(options);
-    Map<String, Object> yaml =
-        Map.of("extends", List.of(), "java", release, "rules", Map.of(rule.meta().id(), entry));
+    Map<String, Object> rules = new LinkedHashMap<>();
+    for (String id : EngineRules.IDS) {
+      rules.put(id, EngineRules.defaultLevel(id).id());
+    }
+    rules.put(rule.meta().id(), entry);
+    Map<String, Object> yaml = Map.of("extends", List.of(), "java", release, "rules", rules);
     JlintConfig config;
     try {
       config = new ConfigLoader(registry).parse(Json.write(yaml), dir, "harness.yml");
