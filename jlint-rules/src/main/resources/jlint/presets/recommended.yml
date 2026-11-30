@@ -1,5 +1,5 @@
-# Code and documentation rules of the jlint:recommended preset. Rules that need options (banned-syntax and banned-types) stay off until
-# a project configures them.
+# Code and documentation rules of the jlint:recommended preset. Rules that need options (banned-syntax, banned-types
+# and banned-phrases) stay off until a project configures them.
 rules:
   modifier-order: warn
   redundant-modifier: warn

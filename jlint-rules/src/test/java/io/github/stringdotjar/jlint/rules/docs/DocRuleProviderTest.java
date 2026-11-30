@@ -21,6 +21,7 @@ import io.github.stringdotjar.jlint.config.ConfigLoader;
 import io.github.stringdotjar.jlint.config.JlintConfig;
 import io.github.stringdotjar.jlint.config.RuleSettings;
 import io.github.stringdotjar.jlint.engine.EngineRuleProvider;
+import io.github.stringdotjar.jlint.rules.code.CodeRuleProvider;
 import io.github.stringdotjar.jlint.rules.testing.RuleHarness;
 import java.nio.file.Path;
 import java.util.HashSet;
@@ -79,7 +80,7 @@ class DocRuleProviderTest {
 
   @Test
   void presetsSetTheDocumentedLevels() throws ConfigException {
-    RuleRegistry registry = RuleRegistry.of(List.of(new EngineRuleProvider(), new DocRuleProvider()));
+    RuleRegistry registry = RuleRegistry.of(List.of(new EngineRuleProvider(), new CodeRuleProvider(), new DocRuleProvider()));
     Path file = Path.of("A.java");
     RuleSettings recommended = config(registry, "recommended").forFile(file);
     RuleSettings strict = config(registry, "strict").forFile(file);

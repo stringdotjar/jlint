@@ -12,6 +12,7 @@ import io.github.stringdotjar.jlint.api.RuleRegistry;
 import io.github.stringdotjar.jlint.config.ConfigException;
 import io.github.stringdotjar.jlint.config.ConfigLoader;
 import io.github.stringdotjar.jlint.config.JlintConfig;
+import io.github.stringdotjar.jlint.rules.docs.DocRuleProvider;
 import java.nio.file.Path;
 import java.util.List;
 import org.junit.jupiter.api.Test;
@@ -19,7 +20,7 @@ import org.junit.jupiter.api.Test;
 class PresetsTest {
 
   private static JlintConfig load(String preset) throws ConfigException {
-    RuleRegistry registry = RuleRegistry.of(List.of(new CodeRuleProvider()));
+    RuleRegistry registry = RuleRegistry.of(List.of(new CodeRuleProvider(), new DocRuleProvider()));
     String yaml = "extends: [\"jlint:" + preset + "\"]\n";
     return new ConfigLoader(registry).parse(yaml, Path.of("."), "test.yml");
   }
