@@ -83,7 +83,8 @@ jlint {
   typed = false                                          // true runs the typed rules with the compile class path
   ignoreFailures = false
   maxWarnings = 10                                       // more warnings than this fail the build
-  baseline = layout.projectDirectory.file("jlint-baseline.yml")
+  baseline = layout.projectDirectory.file("jlint-baseline.yml") // default: jlint-baseline.yml next to jlint.yml
+  useBaseline = true                                            // false reports every finding
   reports {
     console { required = true }
     json { required = true }

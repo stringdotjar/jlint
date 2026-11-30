@@ -178,6 +178,27 @@ class PluginIntegrationTest {
   }
 
   @Test
+  void baselineNextToTheConfigurationIsUsedWithoutSettingIt() {
+    Fixture f = fixture("", TODO_SOURCE);
+    f.fail("jlintMain");
+    f.run("jlintBaselineMain");
+    BuildResult checked = f.run("jlintMain");
+    assertEquals(TaskOutcome.SUCCESS, checked.task(":jlintMain").getOutcome());
+    assertTrue(checked.getOutput().contains("because it sits next to the configuration"), checked.getOutput());
+  }
+
+  @Test
+  void useBaselineFalseReportsEverythingAgain() {
+    Fixture f = fixture("", TODO_SOURCE);
+    f.run("jlintBaselineMain");
+    f.run("jlintMain");
+    Fixture off = f.project("jlint { useBaseline = false }");
+    BuildResult result = off.fail("jlintMain");
+    assertTrue(result.getOutput().contains("jlint found 1 error"), result.getOutput());
+    assertFalse(result.getOutput().contains("sits next to the configuration"), result.getOutput());
+  }
+
+  @Test
   void secondRunIsUpToDate() {
     Fixture f = fixture("jlint { ignoreFailures = true }", TODO_SOURCE);
     assertEquals(TaskOutcome.SUCCESS, f.run("jlintMain").task(":jlintMain").getOutcome());

@@ -26,7 +26,7 @@ final class BaselineCommand {
     Setup.Prepared prepared = Setup.prepare(env, rules, false);
     @Nullable String given = env.args().value("output");
     Path file = given != null ? env.resolve(given)
-        : prepared.config().baseline().orElse(prepared.baseDir().resolve(Baseline.FILE_NAME));
+        : prepared.config().baseline().orElse(prepared.config().baseDirectory().resolve(Baseline.FILE_NAME));
     Linter linter = prepared.linter();
     Baseline written = linter.writeBaseline(prepared.request(), file);
     env.status("Wrote " + Plurals.count(written.entries().size(), "baseline entry", "baseline entries") + " to " + file + ".");

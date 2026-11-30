@@ -49,7 +49,8 @@ final class Help {
         --classpath <path>    The compile class path for typed rules, separated by the path separator. Giving it
                               implies --typed. Repeatable.
         --release <n>         The Java release to compile against (at least 8). Default: the config's java.
-        --baseline <file>     Ignore the findings listed in this baseline. Default: the config's baseline.
+        --baseline <file>     Ignore the findings listed in this baseline. Default: the config's baseline, else
+                              jlint-baseline.yml next to the config file when it exists.
         --no-baseline         Do not use any baseline.
         --rule <id>           Run only this rule (repeatable); configured options still apply.
         --clear-cache         Delete the incremental cache before running.
@@ -96,7 +97,7 @@ final class Help {
 
           Options:
             --output <file>       Where to write the baseline. Default: the config's baseline, else
-                                  jlint-baseline.yml in the base directory.
+                                  jlint-baseline.yml next to the config file.
           """ + LINT_OPTIONS,
       "explain", """
           Usage: jlint explain <rule-id>

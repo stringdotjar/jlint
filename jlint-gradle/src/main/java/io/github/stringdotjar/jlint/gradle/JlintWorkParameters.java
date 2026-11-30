@@ -68,6 +68,13 @@ public interface JlintWorkParameters extends WorkParameters {
   RegularFileProperty getBaseline();
 
   /**
+   * Returns whether the baseline is applied in check and fix mode.
+   *
+   * @return {@code false} to report every finding; when unset the baseline is applied
+   */
+  Property<Boolean> getUseBaseline();
+
+  /**
    * Returns the directory that reports show paths relative to.
    *
    * @return usually the root project directory

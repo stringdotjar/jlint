@@ -175,9 +175,15 @@ The path of a baseline file, relative to the configuration file. A baseline reco
 has, so that only new findings fail the run. This is how a large existing code base adopts jlint, or a stricter
 rule, without fixing everything first.
 
-- Command line: `jlint baseline` writes `jlint-baseline.yml`; `jlint check --no-baseline` ignores it for one run.
-- Gradle: `./gradlew jlintBaseline` writes the file named by the `baseline` property of the `jlint { }` block,
-  `jlint-baseline.yml` in the project directory by default.
+The setting is optional. Without it, jlint uses `jlint-baseline.yml` in the directory of the configuration file when
+that file exists, and says so in a note, so `jlint baseline` and `jlint check` agree on the file without any
+configuration. Set `baseline:` only to choose another name or place.
+
+- Command line: `jlint baseline` writes the configured file, or `jlint-baseline.yml` next to the configuration file.
+  `jlint check --no-baseline` ignores the baseline for one run.
+- Gradle: `./gradlew jlintBaseline` writes the file named by the `baseline` property of the `jlint { }` block, else
+  the one named here, else `jlint-baseline.yml` next to the configuration file. Setting `useBaseline = false` in the
+  `jlint { }` block turns the baseline off for the check and fix tasks.
 
 Each entry records the file, the rule, the message and a hash of the offending line. Matching uses the hash, not the
 line number, so findings stay matched while other lines move or the line is re-indented; changing the line itself

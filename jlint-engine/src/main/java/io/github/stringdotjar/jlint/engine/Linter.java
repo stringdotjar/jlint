@@ -97,7 +97,9 @@ import org.jspecify.annotations.Nullable;
  *       {@code jlint/unused-suppression} warning, unless that rule did not run on the file (turned off, skipped by
  *       tier, or crashed). Findings of the engine rules themselves cannot be suppressed.
  *   <li><b>Baseline.</b> Findings known to the {@link Baseline} are removed after suppression and counted in
- *       {@link LintResult#baselined()}. A baseline file that does not exist is ignored with a note.
+ *       {@link LintResult#baselined()}. The file is the one of the request, else the {@code baseline:} entry of the
+ *       configuration, else {@value Baseline#FILE_NAME} in the base directory of the configuration when that file
+ *       exists (a note says so). A named baseline file that does not exist is ignored with a note.
  *   <li><b>Cache.</b> With a cache directory, the findings of a file are reused when nothing that could change them
  *       changed: the file path and content, the resolved rule settings of the file, the jlint version, the ids and
  *       metadata of all rules, the prose source key, the Java release and, for typed runs, the class path and the
@@ -364,7 +366,14 @@ public final class Linter {
     Path file = request.baseline() != null ? base.resolve(request.baseline())
         : config.baseline().orElse(null);
     if (file == null) {
-      return null;
+      Path conventional = config.baseDirectory().resolve(Baseline.FILE_NAME);
+      if (!Files.isRegularFile(conventional)) {
+        return null;
+      }
+      notes.add("Using the baseline file " + conventional + ", because it sits next to the configuration. Set "
+          + "'baseline:' to choose another file, or turn the baseline off (--no-baseline, or useBaseline = false "
+          + "in Gradle).");
+      file = conventional;
     }
     if (!Files.exists(file)) {
       notes.add("The baseline file " + file + " does not exist, so nothing is baselined.");

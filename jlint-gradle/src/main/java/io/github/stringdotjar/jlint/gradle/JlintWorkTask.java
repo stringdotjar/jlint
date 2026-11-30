@@ -89,6 +89,14 @@ public abstract class JlintWorkTask extends DefaultTask {
   public abstract RegularFileProperty getBaseline();
 
   /**
+   * Returns whether the baseline is applied.
+   *
+   * @return {@code false} to report every finding; ignored when the baseline is recorded
+   */
+  @Input
+  public abstract Property<Boolean> getUseBaseline();
+
+  /**
    * Returns the baseline file as an input, so that changing it re-runs the task.
    *
    * @return the baseline file if one is set; it may not exist yet
@@ -218,6 +226,7 @@ public abstract class JlintWorkTask extends DefaultTask {
       parameters.getSources().from(getSources());
       parameters.getConfigFile().set(getConfigFile());
       parameters.getBaseline().set(getBaseline());
+      parameters.getUseBaseline().set(getUseBaseline());
       parameters.getBaseDir().set(getBaseDir());
       parameters.getCacheDir().set(getCacheDir());
       parameters.getClasspath().from(getTypedClasspath());

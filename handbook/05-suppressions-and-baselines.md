@@ -81,26 +81,14 @@ everyone for weeks, and turning rules off would let new problems in. A baseline 
 *grandfathering* in a new building code: existing houses don't have to be rebuilt the day the rule passes, but every
 new house must follow it, and an old house that gets renovated must be brought up to the code.
 
-### 1. Name the baseline file in `jlint.yml`
-
-```yaml
-extends:
-  - jlint:recommended
-
-baseline: jlint-baseline.yml
-```
-
-This line is what tells both the Gradle plugin and the command-line tool to *use* the baseline. The path is relative
-to `jlint.yml`.
-
-### 2. Record the current findings
+### 1. Record the current findings
 
 ```sh
 jlint baseline           # command line
 ./gradlew jlintBaseline  # Gradle: records every source set into the one file
 ```
 
-Both write the file named in `jlint.yml`. The result is a readable YAML file:
+Both write `jlint-baseline.yml` next to `jlint.yml`. The result is a readable YAML file:
 
 ```text
 version: 1
@@ -113,10 +101,28 @@ entries:
 
 Commit it next to `jlint.yml`.
 
-### 3. Lint as usual
+### 2. Lint as usual
 
 From now on, `jlint check` and `./gradlew jlintCheck` hide every finding that is in the baseline and report only the
-new ones. A clean run simply says `No problems found.`
+new ones. Both find the file by itself, because it sits next to `jlint.yml`, and they tell you so:
+
+```text
+jlint: Using the baseline file /home/me/shop/jlint-baseline.yml, because it sits next to the configuration. ...
+```
+
+A clean run simply says `No problems found.`
+
+### Choosing another file, or turning the baseline off
+
+To keep the baseline somewhere else, name it in `jlint.yml`. The path is relative to `jlint.yml`, and both the
+command line and the Gradle plugin use it for recording and for checking:
+
+```yaml
+baseline: config/jlint-baseline.yml
+```
+
+To see every finding once, ignore the baseline: `jlint check --no-baseline` on the command line, or
+`useBaseline = false` in the `jlint { }` block of Gradle.
 
 ### In a multi-project Gradle build
 

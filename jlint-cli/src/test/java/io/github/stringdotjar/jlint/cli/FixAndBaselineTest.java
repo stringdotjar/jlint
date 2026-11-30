@@ -93,6 +93,17 @@ class FixAndBaselineTest {
   }
 
   @Test
+  void checkUsesTheDefaultBaselineFileUnlessTurnedOff() throws IOException {
+    assertEquals(0, project.run("baseline", "--no-cache", "src").status());
+    Project.Result used = project.check("src");
+    assertEquals(0, used.status(), used.out());
+    assertTrue(used.err().contains("because it sits next to the configuration"), used.err());
+    Project.Result off = project.check("--no-baseline", "src");
+    assertEquals(1, off.status());
+    assertFalse(off.err().contains("sits next to the configuration"));
+  }
+
+  @Test
   void baselineUsesTheConfiguredFileAndOutputOverridesIt() throws IOException {
     project.write("jlint.yml", Project.CONFIG + "baseline: ignored/b.yml\n");
     assertEquals(0, project.run("baseline", "--no-cache", "src").status());

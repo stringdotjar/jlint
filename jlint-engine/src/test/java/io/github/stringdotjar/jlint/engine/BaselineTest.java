@@ -99,6 +99,28 @@ class BaselineTest {
   }
 
   @Test
+  void conventionalBaselineNextToTheConfigIsUsedWithANote() throws IOException {
+    Fx.write(dir, "A.java", "class A { // TODO\n}\n");
+    linter("").writeBaseline(Fx.request(dir).build(), dir.resolve("jlint-baseline.yml"));
+    LintResult used = linter("").lint(Fx.request(dir).build());
+    assertTrue(used.findings().isEmpty());
+    assertEquals(1, used.baselined());
+    assertEquals(1, used.notes().size());
+    assertTrue(used.notes().get(0).contains("next to the configuration"), used.notes().get(0));
+    LintResult off = linter("").lint(Fx.request(dir).useBaseline(false).build());
+    assertEquals(1, off.findings().size());
+    assertTrue(off.notes().isEmpty());
+  }
+
+  @Test
+  void noBaselineFileAndNoSettingMeansNoBaselineAndNoNote() {
+    Fx.write(dir, "A.java", "class A { // TODO\n}\n");
+    LintResult result = linter("").lint(Fx.request(dir).build());
+    assertEquals(1, result.findings().size());
+    assertTrue(result.notes().isEmpty());
+  }
+
+  @Test
   void missingBaselineFileGivesANote() {
     Fx.write(dir, "A.java", "class A { // TODO\n}\n");
     LintResult result = linter("").lint(Fx.request(dir).baseline(dir.resolve("nope.yml")).build());

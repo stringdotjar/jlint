@@ -75,10 +75,21 @@ public abstract class JlintExtension {
   /**
    * Returns the baseline file.
    *
-   * @return the file; when absent the {@code baseline:} entry of the configuration is used, and
-   *     {@code jlint-baseline.yml} in the project directory is where {@code jlintBaseline} writes
+   * @return the file; when absent the {@code baseline:} entry of the configuration is used, and when that is absent
+   *     too, {@code jlint-baseline.yml} next to the configuration file (in the root project directory when there is
+   *     no configuration file), which is also where {@code jlintBaseline} writes
    */
   public abstract RegularFileProperty getBaseline();
+
+  /**
+   * Returns whether a baseline is applied at all.
+   *
+   * <p>With {@code false} the check and fix tasks report every finding, even when a baseline file exists. The
+   * baseline tasks are not affected, because they always record every finding.
+   *
+   * @return {@code false} to ignore the baseline; defaults to {@code true}
+   */
+  public abstract Property<Boolean> getUseBaseline();
 
   /**
    * Returns the directory of the incremental cache.

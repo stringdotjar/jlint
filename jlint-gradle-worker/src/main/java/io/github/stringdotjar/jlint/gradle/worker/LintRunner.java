@@ -95,9 +95,11 @@ public final class LintRunner implements JlintRunner {
     if (parameters.getCacheDir().isPresent()) {
       builder.cacheDir(parameters.getCacheDir().get().getAsFile().toPath());
     }
-    if (parameters.getBaseline().isPresent()
-        && !JlintWorkParameters.BASELINE.equals(parameters.getMode().get())) {
-      builder.baseline(parameters.getBaseline().get().getAsFile().toPath());
+    if (!JlintWorkParameters.BASELINE.equals(parameters.getMode().get())) {
+      builder.useBaseline(parameters.getUseBaseline().getOrElse(true));
+      if (parameters.getBaseline().isPresent()) {
+        builder.baseline(parameters.getBaseline().get().getAsFile().toPath());
+      }
     }
     return builder.build();
   }

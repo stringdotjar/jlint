@@ -71,6 +71,9 @@ public final class JlintPlugin implements Plugin<Project> {
   /** The group of the jlint artifacts. */
   public static final String GROUP = "io.github.stringdotjar.jlint";
 
+  /** The conventional name of the baseline file, which jlint finds next to the configuration file. */
+  public static final String BASELINE_FILE = "jlint-baseline.yml";
+
   /** The lowest JDK that can run the linter. */
   public static final int MIN_WORKER_JDK = 25;
 
@@ -197,6 +200,7 @@ public final class JlintPlugin implements Plugin<Project> {
     extension.getToolVersion().convention(providers.provider(JlintPlugin::pluginVersion));
     extension.getTyped().convention(false);
     extension.getIgnoreFailures().convention(false);
+    extension.getUseBaseline().convention(true);
     extension.getCacheDir().convention(project.getLayout().getBuildDirectory().dir("jlint-cache"));
     extension.getFixPasses().convention(10);
     extension.getReports().getConsole().getRequired().convention(true);
@@ -236,8 +240,9 @@ public final class JlintPlugin implements Plugin<Project> {
     task.getSources().from(sourceSet.getJava());
     task.getConfigFile().convention(extension.getConfigFile());
     task.getConfigFiles().from(info.map(scan -> scan.files()));
+    task.getUseBaseline().convention(extension.getUseBaseline());
     task.getBaselineInput().from((Callable<Object>) () -> extension.getBaseline().isPresent()
-        ? extension.getBaseline().get() : List.of());
+        ? extension.getBaseline().get() : defaultBaseline(project, extension).get());
     task.getWorkerClasspath().from(configuration);
     task.getTyped().convention(extension.getTyped());
     task.getToolVersion().convention(extension.getToolVersion());
@@ -296,7 +301,17 @@ public final class JlintPlugin implements Plugin<Project> {
     Provider<RegularFile> fromConfig = info.flatMap(scan -> scan.baseline().isEmpty()
         ? objects.fileProperty() : layout.file(project.getProviders().provider(() -> new File(scan.baseline()))));
     task.getBaseline().convention(extension.getBaseline().orElse(fromConfig)
-        .orElse(project.getLayout().getProjectDirectory().file("jlint-baseline.yml")));
+        .orElse(defaultBaseline(project, extension)));
+  }
+
+  private static Provider<RegularFile> defaultBaseline(Project project, JlintExtension extension) {
+    ProjectLayout layout = project.getLayout();
+    Directory root = project.getRootProject().getLayout().getProjectDirectory();
+    return layout.file(project.getProviders().provider(() -> {
+      File config = extension.getConfigFile().getAsFile().getOrNull();
+      File directory = config == null || config.getParentFile() == null ? root.getAsFile() : config.getParentFile();
+      return new File(directory, BASELINE_FILE);
+    }));
   }
 
   private static Provider<JavaLauncher> launcher(Project project, JavaPluginExtension java) {
