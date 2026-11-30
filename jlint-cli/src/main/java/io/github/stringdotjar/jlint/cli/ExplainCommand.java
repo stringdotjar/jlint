@@ -66,6 +66,15 @@ final class ExplainCommand {
       out.append("\nExamples\n");
       for (CodeExample example : meta.examples()) {
         out.append("  ").append(example.compliant() ? "Good" : "Bad");
+        if (!example.options().isEmpty()) {
+          out.append(" (with ");
+          boolean first = true;
+          for (Map.Entry<String, Object> option : example.options().entrySet()) {
+            out.append(first ? "" : ", ").append(option.getKey()).append(": ").append(option.getValue());
+            first = false;
+          }
+          out.append(')');
+        }
         if (example.explanation() != null) {
           out.append(": ").append(example.explanation().strip().replace('\n', ' '));
         }

@@ -21,6 +21,7 @@ import io.github.stringdotjar.jlint.api.TextEdit;
 import io.github.stringdotjar.jlint.api.Tier;
 import java.time.Year;
 import java.util.List;
+import java.util.Map;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 import org.jspecify.annotations.Nullable;
@@ -47,6 +48,9 @@ public final class CopyrightHeaderRule implements Rule {
 
   private static final String YEAR_PATTERN = "\\d{4}(?:\\s*-\\s*\\d{4})?";
 
+  private static final Map<String, Object> EXAMPLE_OPTIONS =
+      Map.of("template", "/*\n * Copyright (c) {year} {any}\n */");
+
   private static final RuleMeta META = RuleMeta.builder(ID)
       .category(Category.STRUCTURE)
       .tier(Tier.SYNTAX)
@@ -69,12 +73,12 @@ public final class CopyrightHeaderRule implements Rule {
           package demo;
 
           class Header {}
-          """))
+          """).with(EXAMPLE_OPTIONS))
       .example(CodeExample.bad("""
           package demo;
 
           class Header {}
-          """, "The file has no header."))
+          """, "The file has no header.").with(EXAMPLE_OPTIONS))
       .build();
 
   /** Creates the rule. */

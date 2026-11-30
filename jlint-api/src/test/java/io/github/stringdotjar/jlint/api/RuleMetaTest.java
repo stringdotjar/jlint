@@ -12,6 +12,7 @@ import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.util.List;
+import java.util.Map;
 import org.junit.jupiter.api.Test;
 
 class RuleMetaTest {
@@ -83,5 +84,16 @@ class RuleMetaTest {
     assertNull(bad.explanation());
     assertThrows(IllegalArgumentException.class, () -> CodeExample.good(" "));
     assertThrows(IllegalArgumentException.class, () -> CodeExample.good("x", " "));
+  }
+
+  @Test
+  void examplesCanCarryOptions() {
+    CodeExample plain = CodeExample.bad("int X;", "Wrong case.");
+    assertTrue(plain.options().isEmpty());
+    CodeExample configured = plain.with(Map.of("style", "camel"));
+    assertEquals(Map.of("style", "camel"), configured.options());
+    assertEquals("Wrong case.", configured.explanation());
+    assertFalse(configured.compliant());
+    assertTrue(plain.options().isEmpty());
   }
 }

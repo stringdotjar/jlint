@@ -21,6 +21,7 @@ import io.github.stringdotjar.jlint.api.RuleOptions;
 import io.github.stringdotjar.jlint.api.Tier;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Map;
 import java.util.function.Supplier;
 import javax.lang.model.element.Element;
 import javax.lang.model.element.TypeElement;
@@ -69,6 +70,8 @@ public final class BannedApisRule implements Rule {
   /** The id of this rule. */
   public static final String ID = "banned-apis";
 
+  private static final Map<String, Object> EXAMPLE_OPTIONS = Map.of("apis", List.of("java.util.List#getFirst"));
+
   private static final RuleMeta META = RuleMeta.builder(ID)
       .category(Category.CORRECTNESS)
       .tier(Tier.TYPED)
@@ -103,7 +106,7 @@ public final class BannedApisRule implements Rule {
               return names.get(0);
             }
           }
-          """, "With the option apis set to java.util.List#getFirst, get(int) is a different method."))
+          """, "get(int) is a different method.").with(EXAMPLE_OPTIONS))
       .example(CodeExample.bad("""
           import java.util.ArrayList;
 
@@ -113,7 +116,7 @@ public final class BannedApisRule implements Rule {
               return names.getFirst();
             }
           }
-          """, "With the option apis set to java.util.List#getFirst, the call on an ArrayList is reported."))
+          """, "The call on an ArrayList is reported.").with(EXAMPLE_OPTIONS))
       .build();
 
   /** Creates the rule. */

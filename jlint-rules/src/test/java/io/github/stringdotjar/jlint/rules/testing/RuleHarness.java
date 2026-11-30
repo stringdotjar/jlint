@@ -100,7 +100,7 @@ public final class RuleHarness {
   }
 
   /**
-   * Runs every code example of a rule with default options.
+   * Runs every code example of a rule with default options, plus the options each example carries.
    *
    * <p>Each bad example must produce at least one finding of the rule, and each good example none. Any finding of
    * another rule, such as a parse error, also fails, because an example must be valid Java.
@@ -114,14 +114,14 @@ public final class RuleHarness {
   /**
    * Runs every code example of a rule with the given options.
    *
-   * <p>Use this for rules whose defaults do nothing, because their purpose is configured by the user.
+   * <p>Use this for rules whose defaults do nothing, because their purpose is configured by the user. Options that
+   * an example carries itself (see {@link CodeExample#options()}) win over the ones given here.
    *
    * @param rule the rule whose examples are checked
    * @param options the options to configure, keyed by option name
    * @see #verifyExamples(Rule)
    */
   public static void verifyExamples(Rule rule, Map<String, Object> options) {
-    RuleHarness harness = of(rule).options(options);
     String id = rule.meta().id();
     if (rule.meta().examples().isEmpty()) {
       fail("Rule '" + id + "' has no code examples.");
@@ -129,7 +129,9 @@ public final class RuleHarness {
     List<CodeExample> examples = rule.meta().examples();
     for (int i = 0; i < examples.size(); i++) {
       CodeExample example = examples.get(i);
-      List<Finding> findings = harness.lint(example.code());
+      Map<String, Object> merged = new LinkedHashMap<>(options);
+      merged.putAll(example.options());
+      List<Finding> findings = of(rule).options(merged).lint(example.code());
       int own = 0;
       for (Finding finding : findings) {
         if (finding.ruleId().equals(id)) {

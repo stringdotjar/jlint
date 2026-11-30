@@ -149,6 +149,26 @@ public final class HotPathAllocationRule implements Rule {
             }
           }
           """, "The concatenation creates a new string on every pass."))
+      .example(CodeExample.good("""
+          class Logger {
+
+            void log(String[] names) {
+              for (String name : names) {
+                System.out.println("name: " + name);
+              }
+            }
+          }
+          """, "String concatenation is not checked when only new is selected.")
+          .with(Map.of("checks", List.of("new"))))
+      .example(CodeExample.bad("""
+          class Mover {
+
+            void update(float dx) {
+              float[] delta = new float[] {dx, 0};
+            }
+          }
+          """, "The method update is named as hot code, so its whole body is checked.")
+          .with(Map.of("methods", List.of("update"))))
       .build();
 
   /** Creates the rule. */

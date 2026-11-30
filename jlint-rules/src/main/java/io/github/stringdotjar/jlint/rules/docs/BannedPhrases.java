@@ -28,6 +28,9 @@ import org.jspecify.annotations.Nullable;
 /** Reports phrases that a project does not want in its comments. */
 final class BannedPhrases implements Rule {
 
+  private static final Map<String, Object> EXAMPLE_OPTIONS =
+      Map.of("phrases", Map.of("simply", "Say what the code does instead."));
+
   static final RuleMeta META = RuleMeta.builder("banned-phrases")
       .category(Category.DOCS)
       .level(Level.OFF)
@@ -46,11 +49,11 @@ final class BannedPhrases implements Rule {
       .example(CodeExample.good("""
           // Reads the file.
           class A {}
-          """))
+          """).with(EXAMPLE_OPTIONS))
       .example(CodeExample.bad("""
           // Simply reads the file.
           class A {}
-          """, "Reported when simply is configured as a banned phrase."))
+          """, "The phrase simply is banned.").with(EXAMPLE_OPTIONS))
       .build();
 
   @Override

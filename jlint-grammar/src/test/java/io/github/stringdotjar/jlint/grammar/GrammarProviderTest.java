@@ -104,7 +104,7 @@ class GrammarProviderTest {
     int checked = 0;
     for (Rule rule : rules()) {
       for (CodeExample example : rule.meta().examples()) {
-        List<Finding> findings = Lint.run(rule, Lint.wrap(example.code()));
+        List<Finding> findings = Lint.run(rule, Lint.wrap(example.code()), example.options());
         if (example.compliant()) {
           assertTrue(findings.isEmpty(),
               rule.meta().id() + " good example reported " + findings + "\n" + example.code());

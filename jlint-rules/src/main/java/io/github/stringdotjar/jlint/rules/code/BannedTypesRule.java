@@ -52,6 +52,8 @@ public final class BannedTypesRule implements Rule {
   /** The id of this rule. */
   public static final String ID = "banned-types";
 
+  private static final Map<String, Object> EXAMPLE_OPTIONS = Map.of("types", List.of("java.util.Vector"));
+
   private static final RuleMeta META = RuleMeta.builder(ID)
       .category(Category.STYLE)
       .tier(Tier.SYNTAX)
@@ -79,7 +81,7 @@ public final class BannedTypesRule implements Rule {
 
             private final List<String> names = List.of("a", "b");
           }
-          """, "With the option types set to java.util.Vector, other types are fine."))
+          """, "Other types are fine.").with(EXAMPLE_OPTIONS))
       .example(CodeExample.bad("""
           import java.util.Vector;
 
@@ -87,7 +89,7 @@ public final class BannedTypesRule implements Rule {
 
             private final Vector<String> names = new Vector<>();
           }
-          """, "With the option types set to java.util.Vector, the declaration and the instantiation are reported."))
+          """, "The declaration and the instantiation are reported.").with(EXAMPLE_OPTIONS))
       .build();
 
   /** Creates the rule. */

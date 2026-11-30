@@ -29,9 +29,9 @@ class PipelineExamplesTest {
     String id = rule.meta().id();
     List<CodeExample> examples = rule.meta().examples();
     assertFalse(examples.isEmpty(), id + " has no examples");
-    Pipeline pipeline = Pipeline.of(rule);
     for (int i = 0; i < examples.size(); i++) {
       CodeExample example = examples.get(i);
+      Pipeline pipeline = Pipeline.of(rule, example.options());
       List<Finding> findings = pipeline.lint(example.code());
       long own = findings.stream().filter(f -> f.ruleId().equals(id)).count();
       assertEquals(findings.size(), own, "Example " + i + " of " + id + " produced a foreign finding: " + findings);

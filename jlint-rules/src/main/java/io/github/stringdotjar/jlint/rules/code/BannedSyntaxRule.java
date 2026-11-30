@@ -31,6 +31,7 @@ import java.util.ArrayList;
 import java.util.EnumSet;
 import java.util.List;
 import java.util.Locale;
+import java.util.Map;
 import java.util.Set;
 import org.jspecify.annotations.Nullable;
 
@@ -61,6 +62,9 @@ public final class BannedSyntaxRule implements Rule {
   /** The id of this rule. */
   public static final String ID = "banned-syntax";
 
+  private static final Map<String, Object> EXAMPLE_OPTIONS = Map.of("constructs",
+      List.of("colon-case", "labeled-statement", "var", "assert", "ternary-nesting", "string-switch"));
+
   private static final RuleMeta META = RuleMeta.builder(ID)
       .category(Category.STYLE)
       .tier(Tier.SYNTAX)
@@ -85,7 +89,7 @@ public final class BannedSyntaxRule implements Rule {
               };
             }
           }
-          """, "Arrow cases are fine."))
+          """, "Arrow cases are fine.").with(EXAMPLE_OPTIONS))
       .example(CodeExample.bad("""
           class Dispatcher {
 
@@ -107,7 +111,7 @@ public final class BannedSyntaxRule implements Rule {
               return local + nested;
             }
           }
-          """, "Each line shows one banned construct."))
+          """, "Each line shows one banned construct.").with(EXAMPLE_OPTIONS))
       .build();
 
   /** Creates the rule. */

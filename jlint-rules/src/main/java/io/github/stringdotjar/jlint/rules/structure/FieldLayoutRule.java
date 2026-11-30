@@ -87,6 +87,9 @@ public final class FieldLayoutRule implements Rule {
 
   private static final Set<String> SORT_KEYS = Set.of("static", "tier", "access", "final");
 
+  private static final Map<String, Object> EXAMPLE_OPTIONS =
+      Map.of("static-sort-by", List.of("access", "tier"), "instance-sort-by", List.of("tier", "access"));
+
   private static final RuleMeta META = RuleMeta.builder(ID)
       .category(Category.STRUCTURE)
       .tier(Tier.SYNTAX)
@@ -148,9 +151,26 @@ public final class FieldLayoutRule implements Rule {
             public static byte mode;
             private static int count;
           }
-          """, "By default static fields are ordered by tier first, so the int field comes first. With "
-          + "static-sort-by set to access and tier, this order is accepted, while instance-sort-by set to tier "
-          + "and access keeps instance fields grouped by tier first."))
+          """, "By default the int field comes first, because tier is compared before access."))
+      .example(CodeExample.good("""
+          class Particle {
+
+            public static byte mode;
+            private static int count;
+
+            private long born;
+            public int id;
+          }
+          """, "Static fields are ordered by access first, instance fields by tier first.")
+          .with(EXAMPLE_OPTIONS))
+      .example(CodeExample.bad("""
+          class Particle {
+
+            public int id;
+            private long born;
+          }
+          """, "The long field has the wider tier, so it must come before the int field.")
+          .with(EXAMPLE_OPTIONS))
       .build();
 
   /** Creates the rule. */

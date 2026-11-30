@@ -46,6 +46,7 @@ class InfoCommandsTest {
     assertTrue(out.contains("  skip (string list) default: []"));
     assertTrue(out.contains("  Bad: A marker is left.\n      int a; // TODO"));
     assertTrue(out.contains("  Good\n      int a;"));
+    assertTrue(out.contains("  Good (with word: DONE)\n      int b;"));
   }
 
   @Test

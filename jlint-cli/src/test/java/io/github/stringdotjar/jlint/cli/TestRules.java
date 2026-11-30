@@ -18,6 +18,7 @@ import io.github.stringdotjar.jlint.api.RuleProvider;
 import io.github.stringdotjar.jlint.api.TextEdit;
 import io.github.stringdotjar.jlint.api.Tier;
 import java.util.List;
+import java.util.Map;
 
 /** A rule set that flags and fixes the word TODO and flags the word FIXME at a configurable level. */
 public final class TestRules implements RuleProvider {
@@ -38,7 +39,8 @@ public final class TestRules implements RuleProvider {
         .option(OptionSpec.choice("word", "DONE", "The replacement word.", "DONE", "FINISHED"))
         .option(OptionSpec.stringList("skip", List.of(), "Names to skip."))
         .example(CodeExample.bad("int a; // TODO", "A marker is left."))
-        .example(CodeExample.good("int a;")).build();
+        .example(CodeExample.good("int a;"))
+        .example(CodeExample.good("int b;").with(Map.of("word", "DONE"))).build();
     RuleMeta fixme = RuleMeta.builder("fixture/no-fixme").category(Category.CORRECTNESS).tier(Tier.SYNTAX)
         .level(Level.WARN).summary("Finds FIXME markers.").build();
     return List.of(rule(todo, "TODO", true), rule(fixme, "FIXME", false));

@@ -64,6 +64,9 @@ public final class NamingRule implements Rule {
 
   private static final Map<String, String> DEFAULTS = defaults();
 
+  private static final Map<String, Object> EXAMPLE_OPTIONS =
+      Map.of("patterns", Map.of("field", "^_[a-z][a-zA-Z0-9]*$"));
+
   private static final RuleMeta META = RuleMeta.builder(ID)
       .category(Category.STYLE)
       .tier(Tier.SYNTAX)
@@ -110,6 +113,20 @@ public final class NamingRule implements Rule {
             }
           }
           """, "The class, constant, method and parameter names do not follow the conventions."))
+      .example(CodeExample.good("""
+          class Counter {
+
+            private int _count;
+          }
+          """, "A field name with a leading underscore matches the configured pattern.")
+          .with(EXAMPLE_OPTIONS))
+      .example(CodeExample.bad("""
+          class Counter {
+
+            private int count;
+          }
+          """, "The field name has no leading underscore.")
+          .with(EXAMPLE_OPTIONS))
       .build();
 
   private static final Map<String, Pattern> COMPILED = new ConcurrentHashMap<>();
