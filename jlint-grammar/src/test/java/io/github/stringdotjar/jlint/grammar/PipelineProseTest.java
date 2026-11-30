@@ -163,7 +163,7 @@ class PipelineProseTest {
          *   <li>{@link java.util.List list} - the list.
          * </ul>
          *
-         * <p>This is "the end." and then more. {@link Flixel#render} draws it. See "is it so?" and then go on. Use
+         * <p>This is "the end." and then more. {@link Renderer#render} draws it. See "is it so?" and then go on. Use
          * e.g. foo. Done, etc. and more.
          *
          * <p>then a paragraph that starts lower.

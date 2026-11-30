@@ -49,7 +49,7 @@ import org.jspecify.annotations.Nullable;
  *   languagetool:
  *     level: warn
  *     disabled-rules: [WHITESPACE_RULE, EN_QUOTES]
- *     ignore-words: [flixel, tilemap]
+ *     ignore-words: [tilemap, shader]
  * }</pre>
  *
  * <p>Inline code and links are removed from the prose, which leaves holes in the sentences. Each hole is filled
