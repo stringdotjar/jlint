@@ -1,0 +1,7 @@
+rules:
+  spelling: error
+  repeated-word: error
+  article-agreement: error
+  double-space: error
+  sentence-case: error
+  sentence-end: error

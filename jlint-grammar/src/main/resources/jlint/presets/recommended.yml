@@ -1,0 +1,7 @@
+rules:
+  spelling: warn
+  repeated-word: warn
+  article-agreement: warn
+  double-space: info
+  sentence-case: warn
+  sentence-end: warn
