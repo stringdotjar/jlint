@@ -31,15 +31,6 @@ import org.jspecify.annotations.Nullable;
 /** Reports method names in comments that are written without parentheses. */
 final class MethodParens implements Rule {
 
-  private static final Set<String> CUES = Set.of("call", "calls", "calling", "called", "invoke", "invokes",
-      "invoking", "see", "via", "using");
-
-  private static final Set<String> TRAILING_CUES = Set.of("method", "methods", "call", "calls");
-
-  private static final Pattern BEFORE = Pattern.compile("(\\p{L}+)[\\s,:;]*$");
-
-  private static final Pattern AFTER = Pattern.compile("\\s+(\\p{L}+)");
-
   static final RuleMeta META = RuleMeta.builder("method-parens")
       .category(Category.DOCS)
       .level(Level.INFO)
@@ -76,6 +67,15 @@ final class MethodParens implements Rule {
           }
           """))
       .build();
+
+  private static final Set<String> CUES = Set.of("call", "calls", "calling", "called", "invoke", "invokes",
+      "invoking", "see", "via", "using");
+
+  private static final Set<String> TRAILING_CUES = Set.of("method", "methods", "call", "calls");
+
+  private static final Pattern BEFORE = Pattern.compile("(\\p{L}+)[\\s,:;]*$");
+
+  private static final Pattern AFTER = Pattern.compile("\\s+(\\p{L}+)");
 
   @Override
   public RuleMeta meta() {

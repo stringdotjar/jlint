@@ -132,24 +132,6 @@ public final class DocComment {
   }
 
   /**
-   * Returns the comment this model was parsed from.
-   *
-   * @return the original comment
-   */
-  public SourceComment comment() {
-    return comment;
-  }
-
-  /**
-   * Tells whether this is a Markdown comment.
-   *
-   * @return {@code true} for {@code ///} comments, {@code false} for classic comments
-   */
-  public boolean markdown() {
-    return markdown;
-  }
-
-  /**
    * Returns the comment text with its syntax removed.
    *
    * <p>Lines are separated by {@code '\n'}. Each character maps to the source with {@link #sourceStart(int)}.
@@ -196,24 +178,6 @@ public final class DocComment {
       throw new IllegalArgumentException("The span is outside the comment.");
     }
     return comment.text().substring(span.start() - comment.start(), span.end() - comment.start());
-  }
-
-  /**
-   * Returns the main description, which is everything before the first block tag.
-   *
-   * @return the source range of the description without surrounding whitespace; empty when there is none
-   */
-  public Span description() {
-    return description;
-  }
-
-  /**
-   * Returns the summary sentence of the description.
-   *
-   * @return the source range of the summary, or {@code null} when the description has no visible text
-   */
-  public @Nullable Span summary() {
-    return summary;
   }
 
   /**
@@ -270,14 +234,6 @@ public final class DocComment {
    */
   public List<Prose> prose() {
     return Collections.unmodifiableList(prose);
-  }
-
-  Stripped stripped() {
-    return body;
-  }
-
-  DocScanner scanner() {
-    return scan;
   }
 
   private @Nullable Span splitDescription(Visible v) {
@@ -406,4 +362,49 @@ public final class DocComment {
     }
     return i;
   }
+
+  /**
+   * Returns the comment this model was parsed from.
+   *
+   * @return the original comment
+   */
+  public SourceComment comment() {
+    return comment;
+  }
+
+  /**
+   * Tells whether this is a Markdown comment.
+   *
+   * @return {@code true} for {@code ///} comments, {@code false} for classic comments
+   */
+  public boolean markdown() {
+    return markdown;
+  }
+
+  /**
+   * Returns the main description, which is everything before the first block tag.
+   *
+   * @return the source range of the description without surrounding whitespace; empty when there is none
+   */
+  public Span description() {
+    return description;
+  }
+
+  /**
+   * Returns the summary sentence of the description.
+   *
+   * @return the source range of the summary, or {@code null} when the description has no visible text
+   */
+  public @Nullable Span summary() {
+    return summary;
+  }
+
+  Stripped stripped() {
+    return body;
+  }
+
+  DocScanner scanner() {
+    return scan;
+  }
+
 }

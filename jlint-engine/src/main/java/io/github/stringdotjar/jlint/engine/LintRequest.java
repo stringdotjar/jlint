@@ -121,17 +121,6 @@ public record LintRequest(List<Path> files, List<Path> roots, @Nullable Path bas
     }
 
     /**
-     * Sets the base directory for relative paths and for paths printed in a baseline.
-     *
-     * @param directory the directory
-     * @return this builder
-     */
-    public Builder baseDirectory(Path directory) {
-      this.baseDirectory = directory;
-      return this;
-    }
-
-    /**
      * Sets the class path for typed analysis.
      *
      * @param entries jar files or class directories
@@ -139,6 +128,27 @@ public record LintRequest(List<Path> files, List<Path> roots, @Nullable Path bas
      */
     public Builder classpath(List<Path> entries) {
       this.classpath = List.copyOf(entries);
+      return this;
+    }
+
+    /**
+     * Creates the request.
+     *
+     * @return the request
+     */
+    public LintRequest build() {
+      return new LintRequest(files, roots, baseDirectory, classpath, release, typed, baseline, useBaseline, cacheDir,
+          batchSize);
+    }
+
+    /**
+     * Sets the base directory for relative paths and for paths printed in a baseline.
+     *
+     * @param directory the directory
+     * @return this builder
+     */
+    public Builder baseDirectory(Path directory) {
+      this.baseDirectory = directory;
       return this;
     }
 
@@ -208,14 +218,5 @@ public record LintRequest(List<Path> files, List<Path> roots, @Nullable Path bas
       return this;
     }
 
-    /**
-     * Creates the request.
-     *
-     * @return the request
-     */
-    public LintRequest build() {
-      return new LintRequest(files, roots, baseDirectory, classpath, release, typed, baseline, useBaseline, cacheDir,
-          batchSize);
-    }
   }
 }

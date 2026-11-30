@@ -23,14 +23,13 @@ rules:
     sort-by: [tier, access, static, final]
   member-order:
     level: warn
-    accessors-separate: false
+    accessors-separate: true
   overload-order: warn
   no-reflection: error
   missing-javadoc:
     level: warn
     scope: public
-  # Plain words that match a method name of the same file are reported, even in Javadoc prose.
-  method-parens: off
+  method-parens: warn
   # The typed rules need the compile class path of every module, which this run does not have.
   deprecated-usage: off
   link-resolves: off

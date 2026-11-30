@@ -63,10 +63,6 @@ abstract class HotScanner extends TreeScanner<Void, Void> {
         with or without the at sign.""");
   }
 
-  @Nullable String hot() {
-    return hot;
-  }
-
   void enterMethod(MethodTree node) {}
 
   void exitMethod(MethodTree node) {}
@@ -139,5 +135,9 @@ abstract class HotScanner extends TreeScanner<Void, Void> {
       }
     }
     return false;
+  }
+
+  @Nullable String hot() {
+    return hot;
   }
 }

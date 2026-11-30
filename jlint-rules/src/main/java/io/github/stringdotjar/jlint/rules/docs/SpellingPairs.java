@@ -39,28 +39,6 @@ final class SpellingPairs {
 
   private SpellingPairs() {}
 
-  static SpellingPairs get() {
-    return INSTANCE;
-  }
-
-  /**
-   * Returns the words that are British spellings, with their American replacements.
-   *
-   * @return a map from British word to American word, in lower case
-   */
-  Map<String, String> toAmerican() {
-    return toAmerican;
-  }
-
-  /**
-   * Returns the words that are American spellings, with their British replacements.
-   *
-   * @return a map from American word to British word, in lower case
-   */
-  Map<String, String> toBritish() {
-    return toBritish;
-  }
-
   /**
    * Gives a replacement the same capitalization as the word it replaces.
    *
@@ -123,4 +101,27 @@ final class SpellingPairs {
       toBritish.put(us + suffix, uk + suffix);
     }
   }
+
+  static SpellingPairs get() {
+    return INSTANCE;
+  }
+
+  /**
+   * Returns the words that are British spellings, with their American replacements.
+   *
+   * @return a map from British word to American word, in lower case
+   */
+  Map<String, String> toAmerican() {
+    return toAmerican;
+  }
+
+  /**
+   * Returns the words that are American spellings, with their British replacements.
+   *
+   * @return a map from American word to British word, in lower case
+   */
+  Map<String, String> toBritish() {
+    return toBritish;
+  }
+
 }

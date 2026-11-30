@@ -124,10 +124,6 @@ final class Stripped {
     return out.build(base);
   }
 
-  String text() {
-    return text;
-  }
-
   int length() {
     return text.length();
   }
@@ -174,6 +170,10 @@ final class Stripped {
       return at + 2;
     }
     return at + 1;
+  }
+
+  String text() {
+    return text;
   }
 
   static final class Builder {

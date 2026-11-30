@@ -84,10 +84,6 @@ final class ApiSet {
     return null;
   }
 
-  List<String> unmatched() {
-    return unmatched;
-  }
-
   boolean isEmpty() {
     return targets.isEmpty();
   }
@@ -231,6 +227,10 @@ final class ApiSet {
       }
     }
     return params;
+  }
+
+  List<String> unmatched() {
+    return unmatched;
   }
 
   private record Target(String entry, TypeElement owner, String name, @Nullable List<Element> members) {}

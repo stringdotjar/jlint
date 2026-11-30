@@ -32,15 +32,6 @@ public final class ConfigException extends Exception {
     this.problems = List.copyOf(problems);
   }
 
-  /**
-   * Returns every problem that was found, in the order they were found.
-   *
-   * @return an unmodifiable list with at least one problem
-   */
-  public List<ConfigProblem> problems() {
-    return problems;
-  }
-
   private static String format(List<ConfigProblem> problems) {
     if (problems.isEmpty()) {
       throw new IllegalArgumentException("A configuration exception needs at least one problem.");
@@ -51,4 +42,14 @@ public final class ConfigException extends Exception {
     }
     return out.toString();
   }
+
+  /**
+   * Returns every problem that was found, in the order they were found.
+   *
+   * @return an unmodifiable list with at least one problem
+   */
+  public List<ConfigProblem> problems() {
+    return problems;
+  }
+
 }

@@ -124,17 +124,6 @@ public final class ProseText implements Prose {
     }
 
     /**
-     * Sets the block tag the prose describes.
-     *
-     * @param name the tag name without the at sign, such as {@code "param"}, or {@code null}
-     * @return this builder
-     */
-    public Builder tag(@Nullable String name) {
-      this.tag = name;
-      return this;
-    }
-
-    /**
      * Appends text copied unchanged from a contiguous stretch of source.
      *
      * @param chars the text
@@ -212,5 +201,17 @@ public final class ProseText implements Prose {
       }
       return new ProseText(kind, text.toString(), tag, finalStarts, finalEnds);
     }
+
+    /**
+     * Sets the block tag the prose describes.
+     *
+     * @param name the tag name without the at sign, such as {@code "param"}, or {@code null}
+     * @return this builder
+     */
+    public Builder tag(@Nullable String name) {
+      this.tag = name;
+      return this;
+    }
+
   }
 }

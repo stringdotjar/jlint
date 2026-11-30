@@ -116,14 +116,6 @@ final class Suppressions {
     return hit;
   }
 
-  List<Entry> entries() {
-    return entries;
-  }
-
-  List<Problem> problems() {
-    return problems;
-  }
-
   private void directive(String source, LineIndex lines, List<SourceComment> comments, int index, String rest) {
     SourceComment comment = comments.get(index);
     String idPart = rest;
@@ -221,6 +213,14 @@ final class Suppressions {
         problems.add(new Problem("Unknown rule id '" + id + "' in a SuppressWarnings annotation.", start, end));
       }
     }
+  }
+
+  List<Entry> entries() {
+    return entries;
+  }
+
+  List<Problem> problems() {
+    return problems;
   }
 
   /** One rule id of one suppression, together with the part of the file it covers. */

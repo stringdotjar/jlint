@@ -160,15 +160,6 @@ public final class Baseline {
   }
 
   /**
-   * Returns the entries in their stable order.
-   *
-   * @return the entries sorted by file, rule, message and hash
-   */
-  public List<Entry> entries() {
-    return entries;
-  }
-
-  /**
    * Renders the baseline as YAML with stable ordering.
    *
    * @return the file contents, ending with a newline
@@ -250,6 +241,15 @@ public final class Baseline {
       }
     }
     return out.append('"').toString();
+  }
+
+  /**
+   * Returns the entries in their stable order.
+   *
+   * @return the entries sorted by file, rule, message and hash
+   */
+  public List<Entry> entries() {
+    return entries;
   }
 
   /** Consumes baseline entries while matching the findings of one run. */

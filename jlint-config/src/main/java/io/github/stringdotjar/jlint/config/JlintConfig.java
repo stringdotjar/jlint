@@ -136,6 +136,15 @@ public final class JlintConfig {
   }
 
   /**
+   * Returns the baseline file, if one is configured.
+   *
+   * @return the absolute path of the baseline file, or an empty optional
+   */
+  public Optional<Path> baseline() {
+    return Optional.ofNullable(baseline);
+  }
+
+  /**
    * Returns the directory that relative paths and patterns are resolved against.
    *
    * @return the directory of the main configuration file, as an absolute normalized path
@@ -160,15 +169,6 @@ public final class JlintConfig {
    */
   public List<String> exclude() {
     return exclude;
-  }
-
-  /**
-   * Returns the baseline file, if one is configured.
-   *
-   * @return the absolute path of the baseline file, or an empty optional
-   */
-  public Optional<Path> baseline() {
-    return Optional.ofNullable(baseline);
   }
 
   /**

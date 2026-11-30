@@ -88,6 +88,11 @@ final class Rules implements AutoCloseable {
     }
   }
 
+  @Override
+  public void close() {
+    closeQuietly(loader);
+  }
+
   /**
    * Returns the class loader that sees the built-in and the third-party rules, and their preset resources.
    *
@@ -106,8 +111,4 @@ final class Rules implements AutoCloseable {
     return registry;
   }
 
-  @Override
-  public void close() {
-    closeQuietly(loader);
-  }
 }

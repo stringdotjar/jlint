@@ -138,6 +138,42 @@ public record RuleMeta(String id, Category category, Tier tier, Level defaultLev
     }
 
     /**
+     * Adds an option.
+     *
+     * @param option the option to add
+     * @return this builder
+     */
+    public Builder option(OptionSpec option) {
+      options.add(Objects.requireNonNull(option, "option"));
+      return this;
+    }
+
+    /**
+     * Adds an example.
+     *
+     * @param example the example to add
+     * @return this builder
+     */
+    public Builder example(CodeExample example) {
+      examples.add(Objects.requireNonNull(example, "example"));
+      return this;
+    }
+
+    /**
+     * Creates the metadata.
+     *
+     * @return the validated metadata
+     * @throws IllegalStateException if no category was set
+     * @throws IllegalArgumentException if any value is invalid; see the {@link RuleMeta} constructor
+     */
+    public RuleMeta build() {
+      if (category == null) {
+        throw new IllegalStateException("Rule '" + id + "' needs a category.");
+      }
+      return new RuleMeta(id, category, tier, defaultLevel, summary, description, options, examples);
+    }
+
+    /**
      * Sets the category.
      *
      * @param category the topic the rule belongs to
@@ -192,40 +228,5 @@ public record RuleMeta(String id, Category category, Tier tier, Level defaultLev
       return this;
     }
 
-    /**
-     * Adds an option.
-     *
-     * @param option the option to add
-     * @return this builder
-     */
-    public Builder option(OptionSpec option) {
-      options.add(Objects.requireNonNull(option, "option"));
-      return this;
-    }
-
-    /**
-     * Adds an example.
-     *
-     * @param example the example to add
-     * @return this builder
-     */
-    public Builder example(CodeExample example) {
-      examples.add(Objects.requireNonNull(example, "example"));
-      return this;
-    }
-
-    /**
-     * Creates the metadata.
-     *
-     * @return the validated metadata
-     * @throws IllegalStateException if no category was set
-     * @throws IllegalArgumentException if any value is invalid; see the {@link RuleMeta} constructor
-     */
-    public RuleMeta build() {
-      if (category == null) {
-        throw new IllegalStateException("Rule '" + id + "' needs a category.");
-      }
-      return new RuleMeta(id, category, tier, defaultLevel, summary, description, options, examples);
-    }
   }
 }
