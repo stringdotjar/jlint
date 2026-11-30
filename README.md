@@ -41,6 +41,15 @@ exclude:
   - "build/**"
 ```
 
+## Typed rules
+
+Most rules only read the syntax tree. A few rules (`banned-apis`, `deprecated-usage`, `link-resolves` and
+`nullability-annotations`) need the compiler to resolve symbols and types, so they only run when typed analysis is
+enabled (`typed = true` in the Gradle plugin). Typed analysis starts from an empty class path plus the one you pass, so
+give it the compile class path of the sources. When the compiler reports errors while attributing, such as a missing
+dependency, the run continues, prints one note with the first few errors, and reports each location as a
+`jlint/typed-errors` finding (level `info`) so you know typed results may be incomplete there.
+
 ## Gradle plugin
 
 ```kotlin
