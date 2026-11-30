@@ -66,9 +66,21 @@ import org.jspecify.annotations.Nullable;
  *
  * <p>The fix moves each field, together with the comments directly above it and a comment on its last line, into the
  * right slot. A slot is the place a field occupied before, so methods and blank lines between fields stay where they
- * are. The rule reports without a fix when moving fields could change what the program does: when a field's
- * initializer uses another field that would end up after it, or when an initializer block sits between the fields.
- * It cannot see side effects hidden inside method calls in initializers, so review the result of a fix.
+ * are.
+ *
+ * <p>Moving a field can change what the program does, because fields are initialized from top to bottom. An
+ * initializer that calls a method or creates an object may read or write other fields without naming them (think of a
+ * constructor that adds the new object to a registry held in another field), so the rule never reorders such a field
+ * relative to another field that can be affected. A field is <em>active</em> when its initializer contains a method
+ * call, an object creation, a lambda, an array with active elements or a reference to a field that is not a
+ * compile-time constant. Inside the static group and inside the instance group, an active field keeps its position
+ * relative to every other field except those without an initializer and final fields set to a compile-time
+ * constant, because nothing can observe those. Fields whose initializers are only literals, constants, operators,
+ * {@code null}, class literals or arrays of those can be moved freely, as long as no initializer uses a field that
+ * would end up after it.
+ *
+ * <p>The rule still reports a field that is out of place when its fix would break one of those guarantees, or when an
+ * initializer block sits between the fields, but then it offers no fix and says why in the message.
  */
 public final class FieldLayoutRule implements Rule {
 
@@ -101,9 +113,12 @@ public final class FieldLayoutRule implements Rule {
           then fields are grouped by memory tier (wide types first, so objects pack tightly), and fields of one \
           tier are ordered by access (public, protected, package-private, private). Fields with an equal key keep \
           their source order. The rule is opinionated, so the presets leave it off. It reports the first field that \
-          is out of place and offers a fix that reorders the fields together with their comments, unless a field's \
-          initializer uses a field that would move behind it or an initializer block sits between the fields. The \
-          options static-sort-by and instance-sort-by give the static and instance groups their own key order.""")
+          is out of place and offers a fix that reorders the fields together with their comments. The fix is only \
+          offered when it cannot change the order in which initializers run: a field whose initializer calls a \
+          method, creates an object, uses a lambda or reads a non-constant field keeps its position relative to \
+          every other field that has an initializer, a field's initializer must not use a field that would move \
+          behind it, and no initializer block may sit between the fields. Otherwise the finding says why there is \
+          no fix. The options static-sort-by and instance-sort-by give the static and instance groups their own key order.""")
       .option(OptionSpec.stringList("tiers", DEFAULT_TIERS, """
           The memory tiers from first to last. Each entry is one tier, written as a comma separated list of \
           primitive type names; the word "reference" stands for every non-primitive type, arrays included. Types \
@@ -271,11 +286,12 @@ public final class FieldLayoutRule implements Rule {
     private final int memberStart;
     private final int tier;
     private final int access;
+    private Initializers.Level level = Initializers.Level.INERT;
     private int memberEnd;
     private final boolean isStatic;
     private final boolean isFinal;
 
-    Unit(VariableTree first, int memberStart, ClassTree type, Check check) {
+    Unit(VariableTree first, int memberStart, ClassTree type, Check check, Initializers initializers) {
       this.first = first;
       this.memberStart = memberStart;
       this.tier = check.tierOf(first);
@@ -283,10 +299,12 @@ public final class FieldLayoutRule implements Rule {
       Set<Modifier> flags = first.getModifiers().getFlags();
       this.isStatic = flags.contains(Modifier.STATIC) || Members.isInterfaceLike(type);
       this.isFinal = flags.contains(Modifier.FINAL) || Members.isInterfaceLike(type);
-      add(first);
+      add(first, initializers);
     }
 
-    void add(VariableTree variable) {
+    void add(VariableTree variable, Initializers initializers) {
+      Initializers.Level own = initializers.levelOf(variable);
+      level = own.compareTo(level) > 0 ? own : level;
       variables.add(variable);
       names.add(variable.getName().toString());
       if (variable.getInitializer() != null) {
@@ -298,6 +316,11 @@ public final class FieldLayoutRule implements Rule {
           }
         }.scan(variable.getInitializer(), null);
       }
+    }
+
+    boolean pinnedWith(Unit other) {
+      return isStatic == other.isStatic && (level == Initializers.Level.ACTIVE && other.level != Initializers.Level.INERT
+          || other.level == Initializers.Level.ACTIVE && level != Initializers.Level.INERT);
     }
 
     String name() {
@@ -352,6 +375,7 @@ public final class FieldLayoutRule implements Rule {
     public void enter(TreePath path) {
       ClassTree type = (ClassTree) path.getLeaf();
       List<Unit> units = new ArrayList<>();
+      Initializers initializers = new Initializers(type);
       Unit last = null;
       int lastIndex = -2;
       List<? extends Tree> members = type.getMembers();
@@ -362,9 +386,9 @@ public final class FieldLayoutRule implements Rule {
         VariableTree variable = (VariableTree) members.get(i);
         int start = ctx.startOf(variable);
         if (last != null && lastIndex == i - 1 && last.memberStart == start) {
-          last.add(variable);
+          last.add(variable, initializers);
         } else {
-          last = new Unit(variable, start, type, this);
+          last = new Unit(variable, start, type, this, initializers);
           units.add(last);
         }
         last.memberEnd = semicolonEnd(ctx.endOf(variable));
@@ -390,29 +414,42 @@ public final class FieldLayoutRule implements Rule {
         return;
       }
       String message = "Field '" + culprit.name() + "' should come before field '" + offender.name() + "'.";
-      Fix fix = fix(type, units);
-      ctx.report(message, culprit.first, fix);
-    }
-
-    private @Nullable Fix fix(ClassTree type, List<Unit> units) {
       List<Unit> sorted = new ArrayList<>(units);
       sorted.sort(this::compare);
+      String blocker = blocker(type, units, sorted);
+      if (blocker != null) {
+        ctx.report(message + " No fix is offered, because " + blocker, culprit.first);
+      } else {
+        ctx.report(message, culprit.first, fix(units, sorted));
+      }
+    }
+
+    private @Nullable String blocker(ClassTree type, List<Unit> units, List<Unit> sorted) {
       int from = units.getFirst().memberStart;
       int to = units.getLast().memberEnd;
       for (Tree member : type.getMembers()) {
         if (member instanceof BlockTree block && ctx.startOf(block) > from && ctx.startOf(block) < to) {
-          return null;
+          return "an initializer block sits between the fields.";
         }
       }
       for (int i = 0; i < units.size(); i++) {
         for (int j = i + 1; j < units.size(); j++) {
           Unit early = units.get(i);
           Unit late = units.get(j);
-          if (late.uses(early) && sorted.indexOf(early) > sorted.indexOf(late)) {
-            return null;
+          boolean inverted = sorted.indexOf(early) > sorted.indexOf(late);
+          if (inverted && late.uses(early)) {
+            return "the initializer of '" + late.name() + "' uses '" + early.name() + "', which would end up after it.";
+          }
+          if (inverted && late.pinnedWith(early)) {
+            return "the initializers of '" + early.name() + "' and '" + late.name() + "' may depend on each other "
+                + "(a method call, an object creation or a non-constant field), so their order must stay.";
           }
         }
       }
+      return null;
+    }
+
+    private Fix fix(List<Unit> units, List<Unit> sorted) {
       String source = ctx.source();
       List<TextEdit> edits = new ArrayList<>();
       for (int i = 0; i < units.size(); i++) {

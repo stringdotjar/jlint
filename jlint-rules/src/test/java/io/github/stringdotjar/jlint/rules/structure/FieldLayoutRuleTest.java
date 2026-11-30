@@ -6,6 +6,7 @@
 package io.github.stringdotjar.jlint.rules.structure;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import io.github.stringdotjar.jlint.api.Finding;
 import io.github.stringdotjar.jlint.rules.testing.RuleHarness;
@@ -241,7 +242,7 @@ class FieldLayoutRuleTest {
         protected static double e = 1.0;
         static final double F = 1.0;
         static final float G = 9.8f;
-        private static Object h = new Object();
+        private static Object h = null;
         private static byte i = 1;
 
         public final long j;
@@ -275,7 +276,7 @@ class FieldLayoutRuleTest {
           public static char d = 'v';
           static final float G = 9.8f;
           public static final int B = 2;
-          private static Object h = new Object();
+          private static Object h = null;
           public static String c = "x";
           protected static double e = 1.0;
           public static final long A = 1L;
@@ -321,6 +322,113 @@ class FieldLayoutRuleTest {
           static int b; // expect: field-layout
         }
         """);
+  }
+
+  @Test
+  void registryPatternIsNeverReordered() {
+    String source = """
+        import java.util.HashMap;
+        import java.util.Map;
+
+        class Kind {
+
+          private static final Map<String, Kind> REGISTRY = new HashMap<>();
+
+          public static final Kind A = new Kind("a"); // expect: field-layout "No fix is offered"
+          public static final Kind B = new Kind("b");
+
+          private Kind(String name) {
+            REGISTRY.put(name, this);
+          }
+        }
+        """;
+    harness.assertFindings(source);
+    assertEquals(source, harness.fix(source));
+    assertTrue(harness.lint(source).getFirst().fix() == null);
+  }
+
+  @Test
+  void instanceInitializersThatMayDependOnEachOtherKeepTheirOrder() {
+    String source = """
+        class Counter {
+          int base = 1;
+          long id = next(); // expect: field-layout "may depend on each other"
+          static long next() {
+            return 1L;
+          }
+        }
+        """;
+    harness.assertFindings(source);
+    assertEquals(source.replace(" // expect: field-layout \"may depend on each other\"", ""),
+        harness.fix(source.replace(" // expect: field-layout \"may depend on each other\"", "")));
+    String twoActive = "class A { int a = make(); long b = make(); }";
+    assertEquals(twoActive, harness.fix(twoActive));
+    String lambdas = "class A { Runnable r = () -> {}; final long b = 1L; }";
+    assertEquals("class A { final long b = 1L; Runnable r = () -> {}; }", harness.fix(lambdas));
+  }
+
+  @Test
+  void activeFieldsMayMovePastFieldsNobodyCanObserve() {
+    harness.assertFix("class A { int count; long total = compute(); }",
+        "class A { long total = compute(); int count; }");
+    harness.assertFix("class A { final int max = 10; long total = compute(); }",
+        "class A { long total = compute(); final int max = 10; }");
+    harness.assertFix("class A { static final int MAX = 10 * 2; static final long TOTAL = new Object().hashCode(); }",
+        "class A { static final long TOTAL = new Object().hashCode(); static final int MAX = 10 * 2; }");
+  }
+
+  @Test
+  void activeFieldsStayBehindFieldsThatAreReadAtRunTime() {
+    String source = "class A { static int count = 5; static final long total = compute(); }";
+    assertEquals(source, harness.fix(source));
+    assertEquals(1, harness.lint(source).size());
+    String reference = "class A { static int base = 5; static final long total = base + 1L; }";
+    assertEquals(reference, harness.fix(reference));
+  }
+
+  @Test
+  void constantInitializersCanBeReorderedFreely() {
+    harness.assertFix("""
+        class A {
+          static final int A = 1;
+          static final String NAME = "x" + A;
+          static final long BIG = 1L << 40;
+          static final Class<?> TYPE = String.class;
+          static final int[] SIZES = {1, 2, 3};
+          static final Object NOTHING = null;
+          static int plain = -1;
+          static final double RATIO = 0.5;
+        }
+        """, """
+        class A {
+          static final long BIG = 1L << 40;
+          static final double RATIO = 0.5;
+          static final int A = 1;
+          static final String NAME = "x" + A;
+          static final Class<?> TYPE = String.class;
+          static final int[] SIZES = {1, 2, 3};
+          static final Object NOTHING = null;
+          static int plain = -1;
+        }
+        """);
+  }
+
+  @Test
+  void constantsNamedByOtherConstantsKeepTheUsesCheck() {
+    String source = """
+        class A {
+          static final int BASE = 1;
+          static final long TOTAL = BASE + 2L; // expect: field-layout "No fix is offered"
+        }
+        """;
+    harness.assertFindings(source);
+  }
+
+  @Test
+  void arraysWithActiveElementsAreActive() {
+    String source = "class A { boolean a = true; long[] b = {make()}; }";
+    assertEquals(source, harness.fix(source));
+    assertEquals(1, harness.lint(source).size());
   }
 
   @Test
