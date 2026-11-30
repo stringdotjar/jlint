@@ -46,9 +46,33 @@ import org.jspecify.annotations.Nullable;
  * @param description a longer explanation of what the rule checks and why; may be empty
  * @param options the configurable options, with unique names
  * @param examples code that the rule accepts or reports
+ * @param fixable whether the rule offers automatic fixes for at least some of its findings, which the generated
+ *     documentation shows to users
  */
 public record RuleMeta(String id, Category category, Tier tier, Level defaultLevel, String summary,
-    String description, List<OptionSpec> options, List<CodeExample> examples) {
+    String description, List<OptionSpec> options, List<CodeExample> examples, boolean fixable) {
+
+  /**
+   * Creates and validates the metadata of a rule that offers no automatic fixes.
+   *
+   * <p>This is the constructor of earlier versions, kept so that existing rule sets still compile. It behaves like
+   * the canonical constructor with {@code fixable} set to {@code false}.
+   *
+   * @param id the rule identifier
+   * @param category the rule category
+   * @param tier the rule tier
+   * @param defaultLevel the default level
+   * @param summary the one-sentence summary
+   * @param description the long description
+   * @param options the options
+   * @param examples the examples
+   * @throws IllegalArgumentException if the identifier is malformed, the summary is not a single line ending with a
+   *     period, or two options share a name
+   */
+  public RuleMeta(String id, Category category, Tier tier, Level defaultLevel, String summary, String description,
+      List<OptionSpec> options, List<CodeExample> examples) {
+    this(id, category, tier, defaultLevel, summary, description, options, examples, false);
+  }
 
   /**
    * Creates and validates rule metadata.
@@ -61,6 +85,7 @@ public record RuleMeta(String id, Category category, Tier tier, Level defaultLev
    * @param description the long description
    * @param options the options
    * @param examples the examples
+   * @param fixable whether the rule offers automatic fixes
    * @throws IllegalArgumentException if the identifier is malformed, the summary is not a single line ending with a
    *     period, or two options share a name
    */
@@ -132,6 +157,7 @@ public record RuleMeta(String id, Category category, Tier tier, Level defaultLev
     private Level defaultLevel = Level.WARN;
     private String summary = "";
     private String description = "";
+    private boolean fixable;
 
     private Builder(String id) {
       this.id = id;
@@ -160,6 +186,19 @@ public record RuleMeta(String id, Category category, Tier tier, Level defaultLev
     }
 
     /**
+     * Marks the rule as one that offers automatic fixes.
+     *
+     * <p>Call this when at least some findings of the rule carry a {@link Fix}. A rule that says so should fix at
+     * least one of its bad examples, so readers of the generated documentation can see what the fix does.
+     *
+     * @return this builder
+     */
+    public Builder fixable() {
+      this.fixable = true;
+      return this;
+    }
+
+    /**
      * Creates the metadata.
      *
      * @return the validated metadata
@@ -170,7 +209,7 @@ public record RuleMeta(String id, Category category, Tier tier, Level defaultLev
       if (category == null) {
         throw new IllegalStateException("Rule '" + id + "' needs a category.");
       }
-      return new RuleMeta(id, category, tier, defaultLevel, summary, description, options, examples);
+      return new RuleMeta(id, category, tier, defaultLevel, summary, description, options, examples, fixable);
     }
 
     /**
@@ -227,6 +266,5 @@ public record RuleMeta(String id, Category category, Tier tier, Level defaultLev
       this.description = description;
       return this;
     }
-
   }
 }

@@ -25,6 +25,21 @@ class RuleMetaTest {
     assertEquals("", meta.description());
     assertTrue(meta.options().isEmpty());
     assertTrue(meta.examples().isEmpty());
+    assertFalse(meta.fixable());
+  }
+
+  @Test
+  void builderMarksFixableRules() {
+    RuleMeta.Builder builder = RuleMeta.builder("rule").category(Category.STYLE).summary("Fine.");
+    assertFalse(builder.build().fixable());
+    assertTrue(builder.fixable().build().fixable());
+  }
+
+  @Test
+  void earlierConstructorIsNotFixable() {
+    RuleMeta meta = new RuleMeta("rule", Category.STYLE, Tier.SYNTAX, Level.WARN, "Fine.", "", List.of(), List.of());
+    assertFalse(meta.fixable());
+    assertEquals("rule", meta.id());
   }
 
   @Test
