@@ -1,0 +1,17 @@
+api apis app apps arg args async asynchronous auth autoboxing backend backends bitmap bitmaps bool bools boolean booleans
+bytecode bytecodes callback callbacks changelog checkstyle classfile classfiles classpath cli config configs configurable
+const consts cpu cpus crypto css dequeue dequeued dequeues deserialization deserialize deserialized deserializer
+deserializes dev devs dir dirs doc docs enqueue enqueued enqueues enum enums env eval filename filenames filepath
+filesystem fixme github gitlab gpu gpus gradle grayscale gui hashcode hostname html http https ide ides idempotent impl
+impls init inline io iterable iterables jar jars java javac javadoc javadocs javascript jdk jdks jre json jvm kotlin
+lexer lexers lint linter linters linting localhost login logout lookup lookups maven metadata middleware mixin mixins
+multithreaded mutex mutexes namespace namespaces nonnull noop npm nullable num param params parsable pathname pathnames
+plugin plugins pojo pojos postprocess prefetch preprocess readme refactor refactored refactoring refactors regex
+regexes regexp repo repos runnable runnables runtime runtimes sdk sdks serializable serialization serialize serialized
+serializer serializers serializes sha singleton singletons stdin stdout stderr stdlib subclass subclasses subclassing
+subtype subtypes superclass superclasses supertype supertypes threadsafe timestamp timestamps timezone timezones todo
+tokenize tokenized tokenizer tokenizers toml tooltip tooltips txt unboxed unboxing unicode unix unmarshal unmarshalling
+uri uris url urls username usernames utf util utils uuid uuids vararg varargs vm wasm webgl webgpu xml yaml yml zlib
+merchantability noninfringement sublicense sublicensed sublicensee sublicensees licensor licensors licensee licensees
+copyleft foo bar baz qux quux metadata
+struct structs stringify stringified stringifies stringifying
