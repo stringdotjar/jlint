@@ -69,8 +69,11 @@ public final class JsonSchemaGenerator {
     properties.put("java", java);
     Map<String, Object> docsProperties = new LinkedHashMap<>();
     docsProperties.put("style", describe(enumOf(YamlReader.STYLE_NAMES), "Which documentation comment form to use."));
-    docsProperties.put("language", describe(Map.of("type", "string", "minLength", 1),
-        "The BCP 47 language tag of comments and documentation, such as en-US."));
+    Map<String, Object> language = new LinkedHashMap<>();
+    language.put("type", "string");
+    language.put("minLength", 1);
+    docsProperties.put("language",
+        describe(language, "The BCP 47 language tag of comments and documentation, such as en-US."));
     properties.put("docs", describe(object(docsProperties), "Documentation settings."));
     properties.put("rules", ref("rules"));
     Map<String, Object> overrideProperties = new LinkedHashMap<>();
