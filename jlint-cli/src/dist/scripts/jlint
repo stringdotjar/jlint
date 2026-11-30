@@ -1,0 +1,39 @@
+#!/bin/sh
+# Starts jlint with the Java found through JAVA_HOME or the PATH. jlint needs Java 25 or newer.
+
+app_path=$0
+while [ -h "$app_path" ]; do
+  link=$(readlink "$app_path")
+  case $link in
+    /*) app_path=$link ;;
+    *) app_path=$(dirname "$app_path")/$link ;;
+  esac
+done
+app_home=$(cd "$(dirname "$app_path")/.." > /dev/null 2>&1 && pwd -P) || exit 2
+
+if [ -n "$JAVA_HOME" ] && [ -x "$JAVA_HOME/bin/java" ]; then
+  java_cmd=$JAVA_HOME/bin/java
+elif command -v java > /dev/null 2>&1; then
+  java_cmd=java
+else
+  echo "jlint: No Java installation found. Install Java 25 or newer, or set JAVA_HOME." >&2
+  exit 2
+fi
+
+major=$("$java_cmd" -version 2>&1 | sed -n 's/.* version "\([0-9][0-9]*\).*/\1/p' | head -n 1)
+if [ -z "$major" ] || [ "$major" -lt 25 ]; then
+  echo "jlint: Java 25 or newer is required, but found Java ${major:-of unknown version} ($java_cmd)." >&2
+  echo "jlint: Install Java 25 or point JAVA_HOME at it." >&2
+  exit 2
+fi
+
+jar=
+for candidate in "$app_home"/lib/jlint-cli-*-all.jar; do
+  jar=$candidate
+done
+if [ ! -f "$jar" ]; then
+  echo "jlint: Cannot find lib/jlint-cli-<version>-all.jar next to the bin directory." >&2
+  exit 2
+fi
+
+exec "$java_cmd" $JLINT_OPTS -jar "$jar" "$@"
