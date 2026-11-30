@@ -47,7 +47,7 @@ exclude:
 |----------------------|---------------------------------------------------------------------------------|
 | `jlint-api`          | The contract rules and tools are written against: rules, findings, fixes, prose. |
 | `jlint-config`       | Loads, validates and merges `jlint.yml`; generates the JSON Schema.             |
-| `jlint-doc`          | Turns Javadoc and comments into plain prose with a map back to the source.     |
+| `jlint-doc`          | Parses Javadoc and Markdown comments, extracts prose, converts between styles. |
 | `jlint-engine`       | Parses sources with javac and runs the configured rules.                       |
 | `jlint-rules`        | The built-in rule set.                                                          |
 | `jlint-grammar`      | Lightweight grammar and spelling rules for comments.                           |

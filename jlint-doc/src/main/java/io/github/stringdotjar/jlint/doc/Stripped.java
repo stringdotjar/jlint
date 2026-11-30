@@ -47,7 +47,9 @@ final class Stripped {
         while (from < limit && blank(raw.charAt(from))) {
           from++;
         }
-        if (from < limit && raw.charAt(from) == '*') {
+        if (from >= limit) {
+          from = limit;
+        } else if (raw.charAt(from) == '*') {
           while (from < limit && raw.charAt(from) == '*') {
             from++;
           }
@@ -64,6 +66,7 @@ final class Stripped {
       }
       out.add('\n', base + le);
       ls = skipBreak(raw, le);
+      first = false;
     }
     return out.build(base);
   }

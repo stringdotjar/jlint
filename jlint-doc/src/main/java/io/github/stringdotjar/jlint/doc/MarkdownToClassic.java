@@ -120,7 +120,7 @@ final class MarkdownToClassic {
       code.add(line.substring(skip));
       i++;
     }
-    if (!closed && i < lines.length) {
+    if (!closed) {
       throw new NotConvertible("A code fence is not closed.");
     }
     int depth = 0;
