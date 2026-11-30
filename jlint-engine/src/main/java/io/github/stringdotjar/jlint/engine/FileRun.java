@@ -35,6 +35,8 @@ import java.util.HashSet;
 import java.util.List;
 import java.util.Optional;
 import java.util.Set;
+import javax.lang.model.util.Elements;
+import javax.lang.model.util.Types;
 import org.jspecify.annotations.Nullable;
 
 /**
@@ -50,6 +52,8 @@ final class FileRun {
   private final String source;
   private final CompilationUnitTree unit;
   private final DocTrees trees;
+  private final Elements elements;
+  private final Types types;
   private final RuleSettings settings;
   private final LintSettings lintSettings;
   private final ProseSource proseSource;
@@ -58,13 +62,15 @@ final class FileRun {
   private final List<Active> actives = new ArrayList<>();
   private final boolean typed;
 
-  FileRun(RuleRegistry registry, Path file, String source, CompilationUnitTree unit, DocTrees trees, boolean typed,
-      RuleSettings settings, LintSettings lintSettings, ProseSource proseSource) {
+  FileRun(RuleRegistry registry, Path file, String source, CompilationUnitTree unit, DocTrees trees, Elements elements,
+      Types types, boolean typed, RuleSettings settings, LintSettings lintSettings, ProseSource proseSource) {
     this.registry = registry;
     this.file = file;
     this.source = source;
     this.unit = unit;
     this.trees = trees;
+    this.elements = elements;
+    this.types = types;
     this.typed = typed;
     this.settings = settings;
     this.lintSettings = lintSettings;
@@ -347,6 +353,16 @@ final class FileRun {
     @Override
     public Optional<DocTrees> trees() {
       return Optional.of(trees);
+    }
+
+    @Override
+    public Optional<Elements> elements() {
+      return Optional.of(elements);
+    }
+
+    @Override
+    public Optional<Types> types() {
+      return Optional.of(types);
     }
 
     @Override

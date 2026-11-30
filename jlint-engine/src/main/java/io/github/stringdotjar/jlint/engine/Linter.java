@@ -417,8 +417,8 @@ public final class Linter {
         if (file == null || errors.containsKey(file)) {
           continue;
         }
-        FileRun run = new FileRun(registry, file, sources.get(file), tree, docTrees, attributed,
-            config.forFile(file), config.settings(), prose);
+        FileRun run = new FileRun(registry, file, sources.get(file), tree, docTrees, task.getElements(),
+            task.getTypes(), attributed, config.forFile(file), config.settings(), prose);
         outcomes.put(file, withTypedErrors(run.run(), file, typedErrors));
       }
     } catch (IOException e) {

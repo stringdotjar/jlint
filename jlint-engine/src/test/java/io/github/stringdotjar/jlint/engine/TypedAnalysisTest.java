@@ -18,7 +18,9 @@ import io.github.stringdotjar.jlint.config.JlintConfig;
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.util.ArrayList;
 import java.util.List;
+import javax.lang.model.type.TypeKind;
 import javax.tools.JavaCompiler;
 import javax.tools.ToolProvider;
 import org.junit.jupiter.api.Test;
@@ -111,5 +113,19 @@ class TypedAnalysisTest {
     LintResult untyped = lint("", Fx.request(dir).build());
     assertTrue(untyped.findings().isEmpty());
     assertFalse(untyped.notes().getFirst().contains("error"));
+  }
+
+  @Test
+  void contextOffersElementAndTypeUtilities() {
+    Fx.write(dir, "A.java", "class A { String s; }");
+    List<Boolean> seen = new ArrayList<>();
+    Rule typed = Fx.rule(Fx.meta("typed-rule", Tier.TYPED, Level.WARN), ctx -> {
+      seen.add(ctx.elements().orElseThrow().getTypeElement("java.lang.String") != null);
+      seen.add(ctx.types().orElseThrow().getPrimitiveType(TypeKind.INT) != null);
+      return null;
+    });
+    RuleRegistry registry = Fx.registry(typed);
+    new Linter(registry, Fx.config(registry, dir, "")).lint(Fx.request(dir).typed(true).build());
+    assertEquals(List.of(true, true), seen);
   }
 }

@@ -33,6 +33,13 @@ import org.junit.jupiter.api.Test;
 class RuleContextTest {
 
   @Test
+  void elementAndTypeUtilitiesAreEmptyByDefault() throws IOException {
+    TestContext context = TestContext.parse("class A {}", SampleProvider.LITERALS);
+    assertTrue(context.elements().isEmpty());
+    assertTrue(context.types().isEmpty());
+  }
+
+  @Test
   void defaultReportMethodsUseTreePositions() throws IOException {
     String source = "class A { String s = \"hi\"; }";
     TestContext context = TestContext.parse(source, SampleProvider.LITERALS);

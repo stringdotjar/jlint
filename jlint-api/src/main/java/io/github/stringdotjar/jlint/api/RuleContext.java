@@ -12,6 +12,8 @@ import com.sun.source.util.SourcePositions;
 import java.nio.file.Path;
 import java.util.List;
 import java.util.Optional;
+import javax.lang.model.util.Elements;
+import javax.lang.model.util.Types;
 import org.jspecify.annotations.Nullable;
 
 /**
@@ -78,6 +80,30 @@ public interface RuleContext {
    * @return the tree utilities, or an empty optional if they are not available
    */
   Optional<DocTrees> trees();
+
+  /**
+   * Returns the javac element utilities of the compilation, such as lookups of types by name and override checks.
+   *
+   * <p>Like {@link #trees()}, this only gives useful answers when {@link #typed()} is {@code true}. The default
+   * implementation returns an empty optional, so contexts built by other tools stay valid.
+   *
+   * @return the element utilities, or an empty optional if they are not available
+   */
+  default Optional<Elements> elements() {
+    return Optional.empty();
+  }
+
+  /**
+   * Returns the javac type utilities of the compilation, such as erasure and subtype checks.
+   *
+   * <p>Like {@link #trees()}, this only gives useful answers when {@link #typed()} is {@code true}. The default
+   * implementation returns an empty optional, so contexts built by other tools stay valid.
+   *
+   * @return the type utilities, or an empty optional if they are not available
+   */
+  default Optional<Types> types() {
+    return Optional.empty();
+  }
 
   /**
    * Tells whether the compilation unit was attributed, so that symbols and types can be resolved.
