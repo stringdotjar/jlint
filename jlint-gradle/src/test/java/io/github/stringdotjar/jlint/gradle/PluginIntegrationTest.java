@@ -156,7 +156,7 @@ class PluginIntegrationTest {
     f.fail("jlintMain");
     BuildResult written = f.run("jlintBaseline");
     assertTrue(f.read("base.yml").contains("fixture/no-todo"));
-    assertTrue(written.getOutput().contains("Wrote 1 baseline entry"), written.getOutput());
+    assertTrue(written.getOutput().contains("now holds 1 baseline entry"), written.getOutput());
     assertEquals(TaskOutcome.SUCCESS, f.run("jlintMain").task(":jlintMain").getOutcome());
     f.write("src/main/java/p/A.java", TODO_SOURCE.replace("}", "  // TODO new one\n}"));
     f.fail("jlintMain");
@@ -196,6 +196,51 @@ class PluginIntegrationTest {
     BuildResult result = off.fail("jlintMain");
     assertTrue(result.getOutput().contains("jlint found 1 error"), result.getOutput());
     assertFalse(result.getOutput().contains("sits next to the configuration"), result.getOutput());
+  }
+
+  private Fixture twoProjects() {
+    Fixture f = fixture("", CLEAN_SOURCE);
+    String build = f.read("build.gradle");
+    f.write("settings.gradle", f.read("settings.gradle") + "include 'a', 'b'\n");
+    f.write("a/build.gradle", build).write("b/build.gradle", build);
+    f.write("a/src/main/java/p/A.java", TODO_SOURCE).write("b/src/main/java/p/B.java",
+        TODO_SOURCE.replace("class A", "class B"));
+    return f;
+  }
+
+  @Test
+  void subprojectsShareOneBaselineFileWithoutOverwritingEachOther() {
+    Fixture f = twoProjects();
+    f.fail("jlintCheck", "--continue");
+    BuildResult written = f.run("jlintBaseline", "--parallel");
+    String baseline = f.read("jlint-baseline.yml");
+    assertTrue(baseline.contains("\"a/src/main/java/p/A.java\""), baseline);
+    assertTrue(baseline.contains("\"b/src/main/java/p/B.java\""), baseline);
+    assertFalse(f.exists("a/jlint-baseline.yml"));
+    assertTrue(written.getOutput().contains("now holds"), written.getOutput());
+    assertEquals(TaskOutcome.SUCCESS, f.run("jlintCheck").task(":a:jlintMain").getOutcome());
+  }
+
+  @Test
+  void baselineNamedInTheSharedConfigurationHoldsEverySubproject() {
+    Fixture f = twoProjects().write("jlint.yml", CONFIG + "baseline: shared.yml\n");
+    f.run("jlintBaseline", "--parallel");
+    String baseline = f.read("shared.yml");
+    assertTrue(baseline.contains("a/src/main/java/p/A.java") && baseline.contains("b/src/main/java/p/B.java"),
+        baseline);
+    f.run("jlintCheck");
+  }
+
+  @Test
+  void recordingOneSubprojectKeepsTheEntriesOfTheOthers() {
+    Fixture f = twoProjects();
+    f.run("jlintBaseline");
+    f.write("a/src/main/java/p/A.java", CLEAN_SOURCE);
+    f.run(":a:jlintBaseline");
+    String baseline = f.read("jlint-baseline.yml");
+    assertFalse(baseline.contains("a/src/main/java/p/A.java"), baseline);
+    assertTrue(baseline.contains("\"b/src/main/java/p/B.java\""), baseline);
+    f.run("jlintCheck");
   }
 
   @Test

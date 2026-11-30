@@ -32,6 +32,7 @@ import java.nio.file.SimpleFileVisitor;
 import java.nio.file.attribute.BasicFileAttributes;
 import java.util.ArrayList;
 import java.util.HashMap;
+import java.util.HashSet;
 import java.util.IdentityHashMap;
 import java.util.LinkedHashMap;
 import java.util.LinkedHashSet;
@@ -318,6 +319,32 @@ public final class Linter {
     Baseline baseline = Baseline.of(result.findings(), base(request));
     baseline.write(base(request).resolve(file));
     return baseline;
+  }
+
+  /**
+   * Records the findings of a request in a baseline file that other runs share, keeping their entries.
+   *
+   * <p>Unlike {@link #writeBaseline(LintRequest, Path)}, which replaces the whole file, this method replaces only
+   * the entries of the files the request covers (see {@link Baseline#update(Path, Baseline, Set, Path)}). That is
+   * what several subprojects need when they all record into the same file: each run contributes its own files and
+   * never erases those of the others. Existing baselines are ignored while the findings are collected.
+   *
+   * @param request what to lint; its baseline settings are overridden
+   * @param file the shared baseline file, resolved against the base directory of the request
+   * @return the baseline that was written, including the entries of other files
+   * @throws IOException if the file cannot be read, is not a valid baseline, or cannot be written
+   */
+  public Baseline mergeBaseline(LintRequest request, Path file) throws IOException {
+    LintRequest all = new LintRequest(request.files(), request.roots(), request.baseDirectory(),
+        request.classpath(), request.release(), request.typed(), null, false, request.cacheDir(),
+        request.batchSize());
+    LintResult result = lint(all);
+    Path base = base(request);
+    Set<String> covered = new HashSet<>();
+    for (Path checked : discover(request)) {
+      covered.add(Baseline.relative(checked, base));
+    }
+    return Baseline.update(base.resolve(file), Baseline.of(result.findings(), base), covered, base);
   }
 
   String relative(LintRequest request, Path file) {

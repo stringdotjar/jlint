@@ -8,14 +8,20 @@ package io.github.stringdotjar.jlint.engine;
 import io.github.stringdotjar.jlint.api.Finding;
 import io.github.stringdotjar.jlint.api.LineIndex;
 import java.io.IOException;
+import java.nio.ByteBuffer;
+import java.nio.channels.FileChannel;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.nio.file.StandardOpenOption;
 import java.util.ArrayList;
+import java.util.Collection;
 import java.util.Comparator;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
+import java.util.concurrent.ConcurrentHashMap;
 import java.util.function.Function;
 import org.jspecify.annotations.Nullable;
 import org.snakeyaml.engine.v2.api.Load;
@@ -51,6 +57,8 @@ public final class Baseline {
 
   /** The conventional name of a baseline file. */
   public static final String FILE_NAME = "jlint-baseline.yml";
+
+  private static final Map<Path, Object> MONITORS = new ConcurrentHashMap<>();
 
   private final List<Entry> entries;
 
@@ -145,6 +153,56 @@ public final class Baseline {
   }
 
   /**
+   * Updates a shared baseline file with the findings of some files, keeping the entries of all other files.
+   *
+   * <p>Think of a baseline shared by several subprojects as a notice board: each project replaces only its own
+   * notes and leaves the rest alone. Every entry that belongs to one of the {@code covered} files is dropped and
+   * replaced by the entries of {@code fresh}, so findings that were fixed disappear. Entries of other files stay, but
+   * an entry whose file no longer exists below {@code baseDirectory} is dropped, so deleted files do not linger.
+   * Files are named as in {@link Entry#file()}, which is why the entries of different projects never collide when
+   * they share one base directory.
+   *
+   * <p>The file is created when it is missing, and an empty file counts as an empty baseline. The whole
+   * read-merge-write step holds an exclusive lock on the file, so tasks of several processes (or threads) that update
+   * the same file at once, as parallel subprojects do, take turns and never lose each other's entries. The lock is
+   * advisory: a process that only reads the file may see it while it is being rewritten.
+   *
+   * @param file the baseline file to update
+   * @param fresh the entries of the covered files, as found now
+   * @param covered the relative names of every file that was checked, with or without findings
+   * @param baseDirectory the directory the entry paths are relative to
+   * @return the baseline that was written
+   * @throws IOException if the file cannot be read, is not a valid baseline, or cannot be written
+   */
+  public static Baseline update(Path file, Baseline fresh, Set<String> covered, Path baseDirectory)
+      throws IOException {
+    Path target = file.toAbsolutePath().normalize();
+    Path parent = target.getParent();
+    if (parent != null) {
+      Files.createDirectories(parent);
+    }
+    Object monitor = MONITORS.computeIfAbsent(target, _ -> new Object());
+    synchronized (monitor) {
+      try (FileChannel channel = FileChannel.open(target, StandardOpenOption.CREATE, StandardOpenOption.READ,
+          StandardOpenOption.WRITE)) {
+        // Closing the channel at the end of the block releases the lock.
+        channel.lock();
+        String text = new String(channel.size() == 0 ? new byte[0] : slurp(channel), StandardCharsets.UTF_8);
+        Baseline existing = text.isBlank() ? new Baseline(List.of()) : parse(text, target.toString());
+        Baseline merged = existing.replace(covered, fresh, baseDirectory);
+        channel.truncate(0);
+        channel.position(0);
+        ByteBuffer out = ByteBuffer.wrap(merged.toYaml().getBytes(StandardCharsets.UTF_8));
+        while (out.hasRemaining()) {
+          channel.write(out);
+        }
+        channel.force(true);
+        return merged;
+      }
+    }
+  }
+
+  /**
    * Computes the hash that identifies the text of a line in a baseline.
    *
    * @param source the complete source text
@@ -209,16 +267,35 @@ public final class Baseline {
     return new Matcher(remaining, baseDirectory);
   }
 
-  private static Entry entry(Finding finding, Path baseDirectory, String source, LineIndex lines) {
-    return new Entry(relative(finding.file(), baseDirectory), finding.ruleId(), finding.message(),
-        lineHash(source, lines, finding.range().start()));
+  private static byte[] slurp(FileChannel channel) throws IOException {
+    ByteBuffer buffer = ByteBuffer.allocate((int) channel.size());
+    channel.position(0);
+    while (buffer.hasRemaining() && channel.read(buffer) >= 0) {
+      // Keep reading until the buffer is full or the file ends.
+    }
+    return buffer.array();
   }
 
-  private static String relative(Path file, Path baseDirectory) {
+  private Baseline replace(Collection<String> covered, Baseline fresh, Path baseDirectory) {
+    List<Entry> kept = new ArrayList<>(fresh.entries);
+    for (Entry entry : entries) {
+      if (!covered.contains(entry.file()) && Files.exists(baseDirectory.resolve(entry.file()))) {
+        kept.add(entry);
+      }
+    }
+    return new Baseline(kept);
+  }
+
+  static String relative(Path file, Path baseDirectory) {
     Path absolute = file.toAbsolutePath().normalize();
     Path base = baseDirectory.toAbsolutePath().normalize();
     Path shown = absolute.startsWith(base) ? base.relativize(absolute) : absolute;
     return shown.toString().replace('\\', '/');
+  }
+
+  private static Entry entry(Finding finding, Path baseDirectory, String source, LineIndex lines) {
+    return new Entry(relative(finding.file(), baseDirectory), finding.ruleId(), finding.message(),
+        lineHash(source, lines, finding.range().start()));
   }
 
   private static String quote(String text) {

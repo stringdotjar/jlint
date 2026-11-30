@@ -19,7 +19,11 @@ import io.github.stringdotjar.jlint.config.JlintConfig;
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.util.ArrayList;
 import java.util.List;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
+import java.util.concurrent.Future;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
@@ -96,6 +100,67 @@ class BaselineTest {
     Linter linter = linter("baseline: jlint-baseline.yml\n");
     assertTrue(linter.lint(Fx.request(dir).build()).findings().isEmpty());
     assertEquals(1, linter.lint(Fx.request(dir).useBaseline(false).build()).findings().size());
+  }
+
+  @Test
+  void mergeReplacesOnlyTheCoveredFilesAndKeepsTheOthers() throws IOException {
+    Fx.write(dir, "one/A.java", "class A { // TODO\n}\n");
+    Fx.write(dir, "two/B.java", "class B { // TODO\n}\n");
+    Path file = dir.resolve("shared.yml");
+    LintRequest one = LintRequest.builder().baseDirectory(dir).root(Path.of("one")).build();
+    LintRequest two = LintRequest.builder().baseDirectory(dir).root(Path.of("two")).build();
+    assertEquals(1, linter("").mergeBaseline(one, file).entries().size());
+    Baseline both = linter("").mergeBaseline(two, file);
+    assertEquals(List.of("one/A.java", "two/B.java"), both.entries().stream().map(Baseline.Entry::file).toList());
+    Fx.write(dir, "one/A.java", "class A {\n}\n");
+    Baseline fixed = linter("").mergeBaseline(one, file);
+    assertEquals(List.of("two/B.java"), fixed.entries().stream().map(Baseline.Entry::file).toList());
+    assertEquals(fixed.entries(), Baseline.read(file).entries());
+  }
+
+  @Test
+  void mergeDropsEntriesOfFilesThatNoLongerExist() throws IOException {
+    Fx.write(dir, "one/A.java", "class A { // TODO\n}\n");
+    Path gone = Fx.write(dir, "two/B.java", "class B { // TODO\n}\n");
+    Path file = dir.resolve("shared.yml");
+    linter("").mergeBaseline(LintRequest.builder().baseDirectory(dir).root(Path.of("two")).build(), file);
+    Files.delete(gone);
+    Baseline merged = linter("").mergeBaseline(LintRequest.builder().baseDirectory(dir).root(Path.of("one")).build(), file);
+    assertEquals(List.of("one/A.java"), merged.entries().stream().map(Baseline.Entry::file).toList());
+  }
+
+  @Test
+  void mergeCreatesMissingAndEmptyFilesAndRejectsBrokenOnes() throws IOException {
+    Fx.write(dir, "A.java", "class A { // TODO\n}\n");
+    Path empty = Files.createFile(dir.resolve("empty.yml"));
+    assertEquals(1, linter("").mergeBaseline(Fx.request(dir).build(), empty).entries().size());
+    assertEquals(1, linter("").mergeBaseline(Fx.request(dir).build(), Path.of("sub/new.yml")).entries().size());
+    Path broken = dir.resolve("broken.yml");
+    Files.writeString(broken, "version: 9\n");
+    assertThrows(IOException.class, () -> linter("").mergeBaseline(Fx.request(dir).build(), broken));
+  }
+
+  @Test
+  void concurrentMergesIntoOneFileLoseNothing() throws Exception {
+    int projects = 8;
+    for (int i = 0; i < projects; i++) {
+      Fx.write(dir, "p" + i + "/A.java", "class A { // TODO\n}\n");
+    }
+    Path file = dir.resolve("shared.yml");
+    ExecutorService pool = Executors.newFixedThreadPool(projects);
+    try {
+      List<Future<Baseline>> runs = new ArrayList<>();
+      for (int i = 0; i < projects; i++) {
+        LintRequest request = LintRequest.builder().baseDirectory(dir).root(Path.of("p" + i)).build();
+        runs.add(pool.submit(() -> linter("").mergeBaseline(request, file)));
+      }
+      for (Future<Baseline> run : runs) {
+        run.get();
+      }
+    } finally {
+      pool.shutdown();
+    }
+    assertEquals(projects, Baseline.read(file).entries().size());
   }
 
   @Test

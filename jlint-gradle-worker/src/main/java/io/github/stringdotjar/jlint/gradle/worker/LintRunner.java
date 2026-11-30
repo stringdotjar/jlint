@@ -137,9 +137,9 @@ public final class LintRunner implements JlintRunner {
   private static void baseline(JlintWorkParameters parameters, Linter linter, LintRequest request,
       Properties result) throws IOException {
     Path file = parameters.getBaseline().get().getAsFile().toPath();
-    Baseline written = linter.writeBaseline(request, file);
-    System.out.println("jlint: Wrote "
-        + Plurals.count(written.entries().size(), "baseline entry", "baseline entries") + " to " + file + ".");
+    Baseline written = linter.mergeBaseline(request, file);
+    System.out.println("jlint: Updated " + file + ", which now holds "
+        + Plurals.count(written.entries().size(), "baseline entry", "baseline entries") + ".");
     result.setProperty("baselined", Integer.toString(written.entries().size()));
   }
 

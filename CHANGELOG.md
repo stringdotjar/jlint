@@ -31,7 +31,9 @@ The first stable release.
   rules work on both styles.
 - **Suppressions** with a required reason, and rules that report unknown or unused suppressions.
 - **Baselines** (`jlint baseline`, `jlintBaseline`) so a large code base can adopt jlint without fixing every
-  existing finding first.
+  existing finding first. A `jlint-baseline.yml` next to `jlint.yml` is used without any setting (a note says so),
+  `--no-baseline` and `useBaseline = false` turn it off, and in a multi-project Gradle build all subprojects record
+  into one shared file, each replacing only its own entries under a file lock.
 - **Safe fixes** with `jlint fix` and `./gradlew jlintFix`, including a `--dry-run` that prints a diff.
 - **Incremental cache** that skips files that did not change.
 - **Reports** as console text, JSON, SARIF 2.1.0 and GitHub Actions annotations.

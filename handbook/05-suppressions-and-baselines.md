@@ -126,19 +126,20 @@ To see every finding once, ignore the baseline: `jlint check --no-baseline` on t
 
 ### In a multi-project Gradle build
 
-Each subproject records its own findings, so in a build with several subprojects give each one its own baseline file
-instead of naming one in the shared `jlint.yml`. Otherwise every subproject's `jlintBaseline` writes the same file
-and only the last one's entries survive. Set the file in the `jlint { }` block of each subproject (or in a convention
-plugin that all of them apply):
+One baseline file serves the whole build. Keep `jlint.yml` and `jlint-baseline.yml` in the root project and run:
 
-```kotlin
-jlint {
-  baseline = layout.projectDirectory.file("jlint-baseline.yml")
-}
+```sh
+./gradlew jlintBaseline
 ```
 
-`./gradlew jlintBaseline` then writes `server/jlint-baseline.yml`, `legacy-client/jlint-baseline.yml` and so on, and
-each subproject's lint tasks read their own file.
+Every subproject records its findings into the same file. A subproject replaces only the entries of its own files and
+leaves the rest alone, like each team updating its own section of a shared notice board. Entries carry the path from
+the root project (`server/src/main/java/...`), so subprojects never collide, and the result is the same whatever
+order the subprojects run in. Subprojects may run in parallel: the file is locked while it is updated, so they take
+turns instead of overwriting each other.
+
+Running one subproject, as in `./gradlew :server:jlintBaseline`, refreshes only that subproject's entries. Entries of
+files that were deleted are dropped the next time any subproject records.
 
 ### How findings are matched
 
@@ -158,7 +159,8 @@ A baseline is a to-do list, not a permanent excuse. To shrink it:
    ```
 
 2. Fix a batch, for example one rule or one package at a time. `jlint fix` handles the fixable ones in seconds.
-3. Record the baseline again (`jlint baseline` or `./gradlew jlintBaseline`), so the fixed entries disappear.
+3. Record the baseline again (`jlint baseline` or `./gradlew jlintBaseline`), so the fixed entries disappear. The
+   command line replaces the whole file; Gradle refreshes the entries of the files it checked.
 4. Commit the smaller file. Its size in the diff is a nice measure of progress.
 
 Record the baseline again *only* after fixing things, never to make a failing build pass: re-recording also accepts

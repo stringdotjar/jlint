@@ -181,9 +181,11 @@ configuration. Set `baseline:` only to choose another name or place.
 
 - Command line: `jlint baseline` writes the configured file, or `jlint-baseline.yml` next to the configuration file.
   `jlint check --no-baseline` ignores the baseline for one run.
-- Gradle: `./gradlew jlintBaseline` writes the file named by the `baseline` property of the `jlint { }` block, else
-  the one named here, else `jlint-baseline.yml` next to the configuration file. Setting `useBaseline = false` in the
-  `jlint { }` block turns the baseline off for the check and fix tasks.
+- Gradle: `./gradlew jlintBaseline` records into the file named by the `baseline` property of the `jlint { }`
+  block, else the one named here, else `jlint-baseline.yml` next to the configuration file. Tasks that share one file
+  (the subprojects of a build) each replace only the entries of their own files, under a lock, so one shared baseline
+  works for a multi-project build. Setting `useBaseline = false` in the `jlint { }` block turns the baseline off for
+  the check and fix tasks.
 
 Each entry records the file, the rule, the message and a hash of the offending line. Matching uses the hash, not the
 line number, so findings stay matched while other lines move or the line is re-indented; changing the line itself
