@@ -1,1 +1,2 @@
 io.github.stringdotjar.jlint.rules.code.CodeRuleProvider
+io.github.stringdotjar.jlint.rules.docs.DocRuleProvider

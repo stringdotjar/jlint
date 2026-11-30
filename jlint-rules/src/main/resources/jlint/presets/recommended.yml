@@ -1,4 +1,4 @@
-# Code rules of the jlint:recommended preset. Rules that need options (banned-syntax and banned-types) stay off until
+# Code and documentation rules of the jlint:recommended preset. Rules that need options (banned-syntax and banned-types) stay off until
 # a project configures them.
 rules:
   modifier-order: warn
@@ -7,3 +7,16 @@ rules:
   upper-ell: error
   one-var-per-declaration: warn
   naming: warn
+  missing-javadoc: warn
+  doc-tags: warn
+  tag-order: warn
+  non-empty-tags: warn
+  summary-sentence: warn
+  short-links: warn
+  ascii-prose: warn
+  no-section-comments: warn
+  spelling-locale: warn
+  comment-markup: info
+  method-parens: info
+  doc-style: off
+  banned-phrases: off

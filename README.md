@@ -73,6 +73,29 @@ a forked worker on the project's Java toolchain, with the `jlint` configuration 
 jars to that configuration (`dependencies { jlint("com.example:rules:1.0") }`). The plugin itself targets Java 17, so
 Gradle can run on an older JDK than the 25 the linter needs.
 
+## Documentation and comment rules
+
+The built-in documentation rules work the same for classic Javadoc comments and for `///` Markdown comments:
+
+| Rule                  | Checks                                                                                   | Fix |
+|-----------------------|------------------------------------------------------------------------------------------|-----|
+| `missing-javadoc`     | Visible declarations without a documentation comment (`scope`, `kinds`, `skip-overrides`, `skip-simple-accessors`). | no |
+| `doc-tags`            | `@param`, `@return` and `@throws` match the declaration; no unknown or duplicate tags.   | no |
+| `tag-order`           | Block tags follow the `order` option.                                                    | no |
+| `non-empty-tags`      | Block tags have a description.                                                           | no |
+| `summary-sentence`    | A one-sentence summary ending in a period (`forbidden-starts`, `single-sentence`).      | no |
+| `short-links`         | No fully qualified link targets (`allow-in`, `allow-packages`).                          | no |
+| `doc-style`           | Comments use the wanted style (`style`, default `docs.style`).                           | yes, when the conversion is lossless |
+| `ascii-prose`         | Plain ASCII and no hyphen as a sentence separator (`allow`, `include-strings`, `hyphen-separator`). | curly quotes, ellipsis |
+| `no-section-comments` | No divider comments such as `// ----` (`min-run`).                                       | no |
+| `comment-markup`      | No Markdown markup in plain comments.                                                    | no |
+| `method-parens`       | Methods declared in the file are written as `name()` in comments (`ignore`).             | no |
+| `banned-phrases`      | Configured phrases are avoided (`phrases`, `kinds`); does nothing until configured.      | no |
+| `spelling-locale`     | British or American spelling according to `docs.language`.                               | yes |
+
+`jlint:recommended` reports most of them as warnings (`comment-markup` and `method-parens` as info) and leaves
+`doc-style` and `banned-phrases` off; `jlint:strict` raises the warnings to errors.
+
 ## Modules
 
 | Module               | Purpose                                                                         |

@@ -1,4 +1,4 @@
-# Code rules of the jlint:strict preset: the recommended code rules, all raised to error.
+# Code and documentation rules of the jlint:strict preset: the recommended code rules, all raised to error.
 rules:
   modifier-order: error
   redundant-modifier: error
@@ -6,3 +6,16 @@ rules:
   upper-ell: error
   one-var-per-declaration: error
   naming: error
+  missing-javadoc: error
+  doc-tags: error
+  tag-order: error
+  non-empty-tags: error
+  summary-sentence: error
+  short-links: error
+  ascii-prose: error
+  no-section-comments: error
+  spelling-locale: error
+  comment-markup: warn
+  method-parens: warn
+  doc-style: off
+  banned-phrases: off
