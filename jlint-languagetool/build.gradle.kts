@@ -5,5 +5,10 @@ plugins {
 description = "Optional grammar rules backed by LanguageTool."
 
 dependencies {
-  api(project(":jlint-grammar"))
+  api(project(":jlint-api"))
+  implementation(libs.languagetool.core)
+  implementation(libs.languagetool.en)
+
+  testImplementation(project(":jlint-engine"))
+  testImplementation(project(":jlint-doc"))
 }
