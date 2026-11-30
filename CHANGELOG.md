@@ -22,8 +22,8 @@ The first stable release.
 - **46 built-in rules** in six categories: Style (11), Structure (6), Correctness (6), Performance (3),
   Documentation (13) and Grammar (7). 17 of them offer safe automatic fixes. Every rule has a generated reference
   page with its options, defaults and examples in `docs/rules/`.
-- **Typed tier.** Five rules (such as `deprecated-usage` and `banned-apis`) resolve symbols and types. They run only
-  when typed analysis is turned on and are skipped otherwise.
+- **Typed tier.** Four rules (`banned-apis`, `deprecated-usage`, `link-resolves` and `nullability-annotations`)
+  resolve symbols and types. They run only when typed analysis is turned on and are skipped otherwise.
 - **Grammar and spelling checks** for comments and documentation: lightweight rules in `jlint-grammar`
   (`spelling`, `article-agreement`, `repeated-word`, `sentence-case`, and more) and an optional `languagetool` rule
   backed by LanguageTool (`jlint-languagetool`).
