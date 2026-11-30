@@ -4,6 +4,10 @@ plugins {
   `java-base`
   jacoco
   `jacoco-report-aggregation`
+  // Loaded here once, not applied, so every module shares one copy of these plugins' classes. Without this, a module
+  // with an extra plugin gets its own class loader and the publishing plugin's shared build service breaks.
+  id("jlint.java-library") apply false
+  alias(libs.plugins.shadow) apply false
 }
 
 val minimumLineCoverage = "0.70".toBigDecimal()
