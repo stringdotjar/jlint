@@ -26,10 +26,20 @@ import java.util.Map;
 import java.util.ServiceLoader;
 import java.util.Set;
 import org.junit.jupiter.api.Test;
+import org.slf4j.spi.SLF4JServiceProvider;
 
 class LanguageToolRuleTest {
 
   private static final String WRONG = "/** This methods returns the number of items. */\nint count() {\n  return 0;\n}\n";
+
+  @Test
+  void loggingGoesToANoOpBackendSoNoWarningsAreShown() {
+    List<String> providers = new ArrayList<>();
+    for (SLF4JServiceProvider provider : ServiceLoader.load(SLF4JServiceProvider.class)) {
+      providers.add(provider.getClass().getName());
+    }
+    assertEquals(List.of("org.slf4j.nop.NOPServiceProvider"), providers);
+  }
 
   private static List<String> covered(String source, List<Finding> findings) {
     List<String> out = new ArrayList<>();

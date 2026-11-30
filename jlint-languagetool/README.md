@@ -25,6 +25,10 @@ opt in.
      languagetool: warn        # already set by the jlint:recommended and jlint:strict presets
    ```
 
+The module depends on `slf4j-nop` at run time. LanguageTool logs through SLF4J, and without a backend it prints
+`No SLF4J providers were found` warnings on every start. The no-op backend discards the messages instead. Keep it in
+the folder you pass to `--rules-path`; a project that wants LanguageTool's logs can exclude it and bring its own backend.
+
 Without `grammar.languagetool.enabled: true` the rule returns at once, so having the jar around is harmless. Only
 English is supported; for another language the rule does nothing. The presets add `languagetool: warn`
 (`recommended`) and `languagetool: error` (`strict`).

@@ -173,7 +173,10 @@ Run `gradle languageToolJars`, then point jlint at the folder:
 jlint check --rules-path path/to/jlint-languagetool
 ```
 
-LanguageTool may print a few `SLF4J(W): No SLF4J providers were found.` lines when it starts. They are harmless.
+LanguageTool writes its log messages through SLF4J, a small logging facade that needs a backend. The
+`jlint-languagetool` jar brings `slf4j-nop`, a backend that discards the messages, so a run stays quiet and you
+don't see `SLF4J(W): No SLF4J providers were found.` lines. The `Sync` task above copies it into the folder together
+with the other jars. If you choose the jars by hand, include `slf4j-nop` as well.
 
 If a LanguageTool check doesn't suit your comments, copy its id from the message (such as `THIS_NNS`) into the
 `disabled-rules` option of the [`languagetool` rule](../docs/rules/languagetool.md).
