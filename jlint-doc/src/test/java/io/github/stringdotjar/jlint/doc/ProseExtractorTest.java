@@ -197,6 +197,16 @@ class ProseExtractorTest {
   }
 
   @Test
+  void licenseHeadersAreSkipped() {
+    assertEquals("", texts("/*\n * Copyright (c) 2026 someone\n *\n * Licensed under the MIT License.\n */\nclass A {}"));
+    assertEquals("", texts("/* licensed to the foundation */"));
+    assertEquals("", texts("// SPDX-License-Identifier: MIT\nclass A {}"));
+    assertEquals("", texts("// Copyright 2026 Someone\n// All rights reserved.\nclass A {}"));
+    assertEquals("L:Two", texts("// Copyright 2026 Someone\n\n// Two"));
+    assertEquals("B:The copyright of this is clear.", texts("/* The copyright of this is clear. */"));
+  }
+
+  @Test
   void directiveEndsAMergedGroup() {
     assertEquals("L:One | L:Two", texts("// One\n// jlint:ignore x\n// Two"));
   }

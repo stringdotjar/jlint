@@ -33,6 +33,9 @@ import java.util.regex.Pattern;
  *   <li>Comments that are directives for tools are skipped: the text starts with {@code jlint:} (for example
  *       {@code // jlint:ignore line-length}), {@code noinspection}, {@code @formatter:}, {@code CHECKSTYLE:},
  *       {@code NOPMD}, {@code NOSONAR} or {@code spotless:}. Such a line also ends a merged group.
+ *   <li>Legal notices are skipped: a block comment or a group of {@code //} comments whose text starts with
+ *       {@code Copyright}, {@code Licensed}, {@code SPDX-} or {@code (c)} (ignoring letter case) is a license
+ *       header, not documentation, and names and legal wording in it would only produce false alarms.
  *   <li>Commented-out code is skipped by a heuristic. A line looks like code when it ends with a semicolon or an
  *       opening brace, starts with a closing brace, is an annotation, a control statement such as an {@code if}
  *       with a parenthesized condition, a declaration that starts with a modifier and contains a parenthesis or an
@@ -54,6 +57,8 @@ public final class ProseExtractor {
 
   private static final String[] DIRECTIVES =
       {"jlint:", "noinspection", "@formatter:", "CHECKSTYLE:", "NOPMD", "NOSONAR", "spotless:"};
+
+  private static final String[] LEGAL = {"copyright", "licensed", "spdx-", "(c)"};
 
   private static final Pattern ANNOTATION = Pattern.compile("@[A-Za-z_$][\\w$.]*(?:\\(.*\\))?");
   private static final Pattern CONTROL =
@@ -135,6 +140,9 @@ public final class ProseExtractor {
         last++;
       }
     }
+    if (legal(lines.getFirst())) {
+      return last + 1;
+    }
     prose(lines, starts, comments.get(last).end(), out);
     return last + 1;
   }
@@ -147,7 +155,7 @@ public final class ProseExtractor {
   private static void block(SourceComment c, List<Prose> out) {
     Stripped s = Stripped.classic(c.text(), c.start(), 2);
     String text = s.text();
-    if (directive(text.strip())) {
+    if (directive(text.strip()) || legal(text)) {
       return;
     }
     String[] lines = text.split("\n", -1);
@@ -226,6 +234,19 @@ public final class ProseExtractor {
     s = s.substring(from).strip();
     for (String d : DIRECTIVES) {
       if (s.startsWith(d)) {
+        return true;
+      }
+    }
+    return false;
+  }
+
+  private static boolean legal(String text) {
+    int from = 0;
+    while (from < text.length() && (text.charAt(from) == '/' || Character.isWhitespace(text.charAt(from)))) {
+      from++;
+    }
+    for (String start : LEGAL) {
+      if (text.regionMatches(true, from, start, 0, start.length())) {
         return true;
       }
     }
