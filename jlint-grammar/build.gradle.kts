@@ -8,3 +8,7 @@ dependencies {
   api(project(":jlint-api"))
   implementation(project(":jlint-doc"))
 }
+
+dependencies {
+  testImplementation(project(":jlint-engine"))
+}

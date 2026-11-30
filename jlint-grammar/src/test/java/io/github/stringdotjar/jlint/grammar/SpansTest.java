@@ -50,8 +50,10 @@ class SpansTest {
     assertTrue(Spans.markupBefore(inline, inline.indexOf("is")));
     String tick = "/// `x` is";
     assertTrue(Spans.markupBefore(tick, tick.indexOf("is")));
-    String html = "/** <p>is */";
+    String html = "/** <b>x</b> is */";
     assertTrue(Spans.markupBefore(html, html.indexOf("is")));
+    String paragraph = "/** <p>is */";
+    assertFalse(Spans.markupBefore(paragraph, paragraph.indexOf("is")));
     String link = "/** [x] is */";
     assertTrue(Spans.markupBefore(link, link.indexOf("is")));
     String code = "}\n/** is it */";
@@ -84,5 +86,68 @@ class SpansTest {
     assertEquals(EnumSet.of(ProseKind.LINE_COMMENT, ProseKind.JAVADOC_BODY),
         Spans.kinds(List.of(" line_comment ", "javadoc-body", "nope")));
     assertTrue(Spans.kinds(List.of()).isEmpty());
+  }
+
+  @Test
+  void insideInlineSeesOpenTagsAndLinks() {
+    String tag = "/** See {@link Foo#bar the thing} now */";
+    assertTrue(Spans.insideInline(tag, tag.indexOf("the thing")));
+    assertFalse(Spans.insideInline(tag, tag.indexOf("now")));
+    String link = "/// See [the list] now";
+    assertTrue(Spans.insideInline(link, link.indexOf("the list")));
+    assertFalse(Spans.insideInline(link, link.indexOf("now")));
+    assertFalse(Spans.insideInline("a\nb", 2));
+  }
+
+  @Test
+  void listItemStartRecognizesMarkdownMarkers() {
+    assertTrue(Spans.listItemStart("/// - item", 6));
+    assertTrue(Spans.listItemStart("/// * item", 6));
+    assertTrue(Spans.listItemStart("/// 12. item", 8));
+    assertTrue(Spans.listItemStart("/// 3) item", 7));
+    assertFalse(Spans.listItemStart("/// item", 4));
+    assertFalse(Spans.listItemStart("/// 12 item", 7));
+    assertFalse(Spans.listItemStart("/// - and item", 10));
+  }
+
+  @Test
+  void fragmentBlockFindsListsHeadingsAndCells() {
+    String html = "/**\n * Text here.\n * <ul>\n *   <li>an item\n * </ul>\n */";
+    assertTrue(Spans.fragmentBlock(html, html.indexOf("item")));
+    String closed = "/**\n * <ul>\n *   <li>an item</li>\n * </ul>\n * Plain text\n */";
+    assertFalse(Spans.fragmentBlock(closed, closed.indexOf("text")));
+    String heading = "/**\n * <h2>Usage</h2>\n */";
+    assertTrue(Spans.fragmentBlock(heading, heading.indexOf("Usage")));
+    String paragraph = "/**\n * <p>Plain text\n */";
+    assertFalse(Spans.fragmentBlock(paragraph, paragraph.indexOf("text")));
+    String markdown = "/// Intro.\n///\n/// - one\n/// - two";
+    assertTrue(Spans.fragmentBlock(markdown, markdown.indexOf("two")));
+    assertFalse(Spans.fragmentBlock(markdown, markdown.indexOf("Intro")));
+    String quote = "/// > quoted text";
+    assertTrue(Spans.fragmentBlock(quote, quote.indexOf("text")));
+    String table = "/// | a | b |";
+    assertTrue(Spans.fragmentBlock(table, table.indexOf("b")));
+  }
+
+  @Test
+  void trailingCommentNeedsCodeBeforeIt() {
+    String code = "int a; // note";
+    assertTrue(Spans.trailingComment(code, code.indexOf("note")));
+    String own = "  // note";
+    assertFalse(Spans.trailingComment(own, own.indexOf("note")));
+    String block = " * note";
+    assertFalse(Spans.trailingComment(block, block.indexOf("note")));
+  }
+
+  @Test
+  void markupAfterSeesInlineCodeAndLinks() {
+    assertTrue(Spans.markupAfter("of {@code x}", 2));
+    assertTrue(Spans.markupAfter("of <code>x</code>", 2));
+    assertTrue(Spans.markupAfter("of `x`", 2));
+    assertTrue(Spans.markupAfter("of\n * [x]", 2));
+    assertFalse(Spans.markupAfter("of <p>x", 2));
+    assertFalse(Spans.markupAfter("of {x}", 2));
+    assertFalse(Spans.markupAfter("of */", 2));
+    assertFalse(Spans.markupAfter("of", 2));
   }
 }

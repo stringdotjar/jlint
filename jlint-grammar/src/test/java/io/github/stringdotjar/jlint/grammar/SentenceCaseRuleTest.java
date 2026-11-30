@@ -120,7 +120,7 @@ class SentenceCaseRuleTest {
     String separate = "class A {\n  // first\n\n  // second\n}\n";
     assertEquals(2, Lint.run(RULE, separate, kinds).size());
     String alone = "class A {\n  int x; // trailing note\n}\n";
-    assertEquals(1, Lint.run(RULE, alone, kinds).size());
+    assertTrue(Lint.run(RULE, alone, kinds).isEmpty());
   }
 
   @Test

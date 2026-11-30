@@ -29,8 +29,10 @@ import org.jspecify.annotations.Nullable;
  * their descriptions are never checked. Prose with fewer words than the {@code min-words} option is skipped, since
  * a short label or list item is not a sentence, and so is prose that ends in a link or a path.
  *
- * <p>The fix adds a period after the last character, and is only offered when the next source character is a blank
- * or the end of the comment.
+ * <p>The last words of a list item, table cell, heading or Markdown quote are never reported, because those are
+ * labels and not sentences, and neither is a comment that trails code on its line. The fix adds a period after the
+ * last character, and is only offered when the next source character is a blank or the end of the comment and no
+ * inline code or link follows that the prose hides.
  */
 public final class SentenceEndRule extends ProseRule {
 
@@ -80,7 +82,8 @@ public final class SentenceEndRule extends ProseRule {
     String source = context.source();
     for (int p = 0; p < prose.size(); p++) {
       Prose piece = prose.get(p);
-      if (!kinds.contains(piece.kind()) || piece.tag() != null && NAME_TAGS.contains(piece.tag())) {
+      if (!kinds.contains(piece.kind()) || piece.tag() != null && NAME_TAGS.contains(piece.tag())
+          || piece.kind() == ProseKind.LINE_COMMENT && Spans.trailingComment(source, piece.sourceStart(0))) {
         continue;
       }
       @Nullable Prose next = p + 1 < prose.size() ? prose.get(p + 1) : null;
@@ -116,15 +119,15 @@ public final class SentenceEndRule extends ProseRule {
       return;
     }
     int slash = text.indexOf('/', tokenStart);
-    if (slash >= 0 && slash < end) {
+    String source = context.source();
+    if (slash >= 0 && slash < end || Spans.fragmentBlock(source, piece.sourceStart(tokenStart))) {
       return;
     }
     Fix fix = null;
-    String source = context.source();
     int at = piece.sourceEnd(end);
     boolean safeNext = at >= source.length() || Character.isWhitespace(source.charAt(at)) || source.charAt(at) == '*'
         || source.charAt(at) == '<';
-    if (safeNext && Spans.verbatim(source, piece, end - 1, end)) {
+    if (safeNext && !Spans.markupAfter(source, at) && Spans.verbatim(source, piece, end - 1, end)) {
       fix = Fix.of("Add a period.", TextEdit.insert(at, "."));
     }
     context.report("The text should end with a period, question mark or exclamation mark.",

@@ -37,6 +37,18 @@ sentence is ambiguous, the rule stays quiet.
 Words that every grammar rule should accept (project names, jargon) belong in the shared `grammar.words` setting of
 `jlint.yml`, which `spelling` and `sentence-case` honor.
 
+## What the rules skip
+
+The rules are tested against the real prose extractor, so they know where text comes from:
+
+- Code (`<pre>`, fenced blocks, `{@code}`, backtick spans) and license headers are never checked.
+- The last words of a list item, table cell, heading or Markdown quote need no final period, and a list item may
+  start in lowercase.
+- Words inside links (`{@link Type#member}`, `[label]`) are names, not sentence starts.
+- A `//` comment that trails code on the same line is a label and is not checked by `sentence-case` or
+  `sentence-end`.
+- `double-space` counts the spaces in the source (the extracted prose folds them) and ignores aligned columns.
+
 ## Presets
 
 The module ships `jlint/presets/recommended.yml` (spelling, repeated-word, article-agreement and the sentence rules

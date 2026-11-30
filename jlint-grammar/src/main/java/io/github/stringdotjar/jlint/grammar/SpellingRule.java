@@ -33,6 +33,8 @@ import org.jspecify.annotations.Nullable;
  * an English word:
  *
  * <ul>
+ *   <li>words that hidden markup splits or glues together, such as {@code width}x{@code height} written with two
+ *       inline tags;
  *   <li>URLs, e-mail addresses, file names, paths, qualified names, options such as {@code --flag}, numbers,
  *       version strings, hex values and anything that touches a slash, an at sign or a parenthesis;
  *   <li>all-capital acronyms of up to {@code max-acronym} letters, and their plurals such as {@code APIs};
@@ -149,7 +151,7 @@ public final class SpellingRule extends ProseRule {
           continue;
         }
         int j = tokenEnd(text, i, n);
-        if (!touchesCode(text, i, j, n)) {
+        if (!touchesCode(text, i, j, n) && piece.sourceEnd(j) - piece.sourceStart(i) == j - i) {
           examine(piece, i, j);
         }
         i = j;

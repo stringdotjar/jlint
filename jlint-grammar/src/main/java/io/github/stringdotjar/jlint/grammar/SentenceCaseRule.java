@@ -33,7 +33,8 @@ import org.jspecify.annotations.Nullable;
  * <p>The rule only reports a plain lowercase word. It never reports a word that starts with a digit or a quote, a
  * word with capitals inside (such as {@code iOS} or {@code camelCase}), a word with code characters in it, a name
  * that appears in the file, a word listed in the {@code words} option or in the shared {@code grammar.words}
- * setting, or a sentence that continues after inline code or a link. A sentence starts at the beginning of a
+ * setting, a word inside a link or an inline tag, the first word of a list item, a comment that trails code on
+ * its line, or a sentence that continues after inline code or a link. A sentence starts at the beginning of a
  * piece of prose or after a period, question mark or exclamation mark. Common abbreviations such as "e.g." and
  * "etc." do not end a sentence.
  *
@@ -92,13 +93,17 @@ public final class SentenceCaseRule extends ProseRule {
     String source = context.source();
     @Nullable Prose previous = null;
     for (Prose piece : prose) {
-      if (kinds.contains(piece.kind())) {
+      if (kinds.contains(piece.kind()) && !trailing(source, piece)) {
         boolean continued =
             previous != null && Spans.continues(source, previous, piece) && !endsSentence(previous.text());
         checkPiece(context, piece, continued, words, names);
       }
       previous = piece;
     }
+  }
+
+  private static boolean trailing(String source, Prose piece) {
+    return piece.kind() == ProseKind.LINE_COMMENT && Spans.trailingComment(source, piece.sourceStart(0));
   }
 
   private static void checkPiece(RuleContext context, Prose piece, boolean continued, Set<String> words,
@@ -139,8 +144,10 @@ public final class SentenceCaseRule extends ProseRule {
       return;
     }
     String core = text.substring(start, coreEnd);
-    if (words.contains(core) || Spans.markupBefore(context.source(), piece.sourceStart(start))
-        || names.has(core)) {
+    String source = context.source();
+    int at = piece.sourceStart(start);
+    if (words.contains(core) || Spans.markupBefore(source, at) || Spans.insideInline(source, at)
+        || Spans.listItemStart(source, at) || names.has(core)) {
       return;
     }
     Fix fix = null;
@@ -178,8 +185,11 @@ public final class SentenceCaseRule extends ProseRule {
 
   private static boolean endsSentence(String text, int start, int end) {
     int last = end;
-    while (last > start && ")\"'\u2019]".indexOf(text.charAt(last - 1)) >= 0) {
+    while (last > start && ")\"'\u2019\u201D]".indexOf(text.charAt(last - 1)) >= 0) {
       last--;
+      if (")\"\u201D]".indexOf(text.charAt(last)) >= 0) {
+        return false;
+      }
     }
     if (last <= start) {
       return false;
@@ -203,7 +213,11 @@ public final class SentenceCaseRule extends ProseRule {
         return false;
       }
     }
-    return !ABBREVIATIONS.contains(text.substring(start, wordEnd).toLowerCase(Locale.ROOT));
+    int wordStart = start;
+    while (wordStart < wordEnd && "(\"'\u2018\u201C[".indexOf(text.charAt(wordStart)) >= 0) {
+      wordStart++;
+    }
+    return !ABBREVIATIONS.contains(text.substring(wordStart, wordEnd).toLowerCase(Locale.ROOT));
   }
 
   private static final class Names {

@@ -42,7 +42,9 @@ final class ArticleSounds {
       "if", "it", "into", "equals");
 
   private static final String[] CONSONANT_SOUND_PREFIXES = {"eu", "ew", "ubiq", "ufo", "uku", "ukr", "ura", "uri",
-      "uro", "usa", "use", "usu", "uta", "ute", "uti", "uto", "uvu", "unary", "unanim", "once", "ouij"};
+      "uro", "usa", "use", "usu", "uta", "ute", "uti", "uto", "uvu", "unary", "unanimo", "unanimi", "once", "ouij"};
+
+  private static final String[] X_WITH_Z_SOUND = {"xy", "xen", "xer", "xan", "xav", "xia", "xin"};
 
   private static final String[] VOWEL_SOUND_PREFIXES = {"hour", "honest", "honor", "honour", "heir"};
 
@@ -139,6 +141,9 @@ final class ArticleSounds {
     if (lower.startsWith("one") && !lower.startsWith("oner")) {
       return Boolean.FALSE;
     }
+    if (first == 'x') {
+      return !startsWithAny(lower, X_WITH_Z_SOUND);
+    }
     if (lower.length() > 3 && lower.startsWith("uni") && "nmdr".indexOf(lower.charAt(3)) < 0) {
       return Boolean.FALSE;
     }
@@ -148,6 +153,15 @@ final class ArticleSounds {
       }
     }
     return "aeiou".indexOf(first) >= 0;
+  }
+
+  private static boolean startsWithAny(String word, String[] prefixes) {
+    for (String prefix : prefixes) {
+      if (word.startsWith(prefix)) {
+        return true;
+      }
+    }
+    return false;
   }
 
   private static boolean isUpper(String word) {

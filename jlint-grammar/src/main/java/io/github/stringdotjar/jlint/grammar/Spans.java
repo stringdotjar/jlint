@@ -10,6 +10,7 @@ import io.github.stringdotjar.jlint.api.ProseKind;
 import io.github.stringdotjar.jlint.api.RuleContext;
 import java.util.EnumSet;
 import java.util.List;
+import java.util.Locale;
 import java.util.Set;
 
 /**
@@ -100,9 +101,164 @@ final class Spans {
       if (Character.isWhitespace(c) || c == '*' || c == '/') {
         continue;
       }
+      if (c == '>' && j >= 2 && source.regionMatches(true, j - 2, "<p>", 0, 3)) {
+        return false;
+      }
       return c == '}' || c == '`' || c == '>' || c == ']';
     }
     return false;
+  }
+
+  /**
+   * Tells whether an offset lies inside an inline tag such as {@code {@link Foo#bar}} or inside the brackets of a
+   * Markdown link, so that a word there is a name or a label and not the start of a sentence.
+   *
+   * <p>The walk goes backwards on the same line. A closing brace or bracket on the way means that the offset is
+   * outside, an opening {@code {@} or bracket means that it is inside.
+   *
+   * @param source the source text
+   * @param offset the offset of the first character of the word
+   * @return {@code true} if an inline tag or link opened and was not closed before the offset
+   */
+  static boolean insideInline(String source, int offset) {
+    for (int j = Math.min(offset, source.length()) - 1; j >= 0; j--) {
+      char c = source.charAt(j);
+      if (c == '\n') {
+        return false;
+      }
+      if (c == '}' || c == ']') {
+        return false;
+      }
+      if (c == '{' && j + 1 < source.length() && source.charAt(j + 1) == '@' || c == '[') {
+        return true;
+      }
+    }
+    return false;
+  }
+
+  /**
+   * Tells whether an offset starts a list item in Markdown, so that the word there may start in lowercase.
+   *
+   * @param source the source text
+   * @param offset the offset of the first character of the word
+   * @return {@code true} if only a list marker such as {@code -}, {@code *}, {@code +} or {@code 1.} and comment
+   *     decoration lie between the start of the line and the offset
+   */
+  static boolean listItemStart(String source, int offset) {
+    int lineStart = source.lastIndexOf('\n', Math.min(offset, source.length()) - 1) + 1;
+    String before = decorationFree(source.substring(lineStart, offset)).stripLeading();
+    int i = 0;
+    int n = before.length();
+    if (n > 0 && "-*+".indexOf(before.charAt(0)) >= 0) {
+      i = 1;
+    } else {
+      while (i < n && i < 9 && Character.isDigit(before.charAt(i))) {
+        i++;
+      }
+      if (i == 0 || i >= n || before.charAt(i) != '.' && before.charAt(i) != ')') {
+        return false;
+      }
+      i++;
+    }
+    return i < n && before.substring(i).isBlank();
+  }
+
+  /**
+   * Tells whether the text at an offset belongs to a list item, a table cell, a heading or a similar block that
+   * holds a fragment instead of a full sentence.
+   *
+   * <p>The walk goes backwards line by line to the start of the paragraph and looks at its markup. In HTML, an
+   * opened list item, cell, term, definition or heading that is not closed again counts. In Markdown, a line that
+   * starts a list item, a table row, a heading or a quote counts.
+   *
+   * @param source the source text
+   * @param offset the offset of the first character of the text
+   * @return {@code true} if the offset sits in a block that does not need terminal punctuation
+   */
+  static boolean fragmentBlock(String source, int offset) {
+    int at = Math.min(offset, source.length());
+    int lineStart = source.lastIndexOf('\n', at - 1) + 1;
+    String own = decorationFree(source.substring(lineStart, at)).stripLeading();
+    StringBuilder block = new StringBuilder(own);
+    while (lineStart > 0) {
+      int prevStart = source.lastIndexOf('\n', lineStart - 2) + 1;
+      String raw = source.substring(prevStart, lineStart - 1);
+      String line = decorationFree(raw);
+      if (line.isBlank()) {
+        break;
+      }
+      block.insert(0, line.stripLeading() + "\n");
+      if (raw.contains("/*")) {
+        break;
+      }
+      lineStart = prevStart;
+    }
+    if (own.startsWith("#") || own.startsWith("|")) {
+      return true;
+    }
+    for (String line : block.toString().split("\n", -1)) {
+      if (listMarker(line) || line.startsWith("> ")) {
+        return true;
+      }
+    }
+    return htmlFragment(block.toString());
+  }
+
+  /**
+   * Tells whether inline markup that the prose hides starts right after an offset.
+   *
+   * <p>Inserting text there would land in front of the hidden markup instead of at the end of the sentence, so
+   * automatic fixes must not do it. The walk skips blanks and comment decoration.
+   *
+   * @param source the source text
+   * @param offset the offset right after the last visible character
+   * @return {@code true} if the next visible source character opens an inline tag, a code span or a link
+   */
+  static boolean markupAfter(String source, int offset) {
+    int n = source.length();
+    int i = offset;
+    while (i < n && (Character.isWhitespace(source.charAt(i)) || source.charAt(i) == '*' && !closes(source, i))) {
+      i++;
+    }
+    if (i >= n) {
+      return false;
+    }
+    char c = source.charAt(i);
+    if (c == '{') {
+      return i + 1 < n && source.charAt(i + 1) == '@';
+    }
+    if (c == '`' || c == '[') {
+      return true;
+    }
+    if (c != '<') {
+      return false;
+    }
+    int end = i + 1;
+    while (end < n && Character.isLetter(source.charAt(end))) {
+      end++;
+    }
+    String name = source.substring(i + 1, end).toLowerCase(Locale.ROOT);
+    return Set.of("code", "b", "i", "a", "em", "strong", "tt", "kbd", "samp", "var", "span", "cite", "q", "abbr",
+        "u", "s", "sub", "sup").contains(name);
+  }
+
+  private static boolean closes(String source, int index) {
+    return index + 1 < source.length() && source.charAt(index + 1) == '/';
+  }
+
+  /**
+   * Tells whether the line comment that holds a prose starts after code on its line.
+   *
+   * <p>Such a trailing comment is usually a short label for the code before it, not a sentence.
+   *
+   * @param source the source text
+   * @param offset the source offset of the first character of the prose
+   * @return {@code true} if something other than blanks stands before the comment delimiter on that line
+   */
+  static boolean trailingComment(String source, int offset) {
+    int lineStart = source.lastIndexOf('\n', Math.min(offset, source.length()) - 1) + 1;
+    String before = source.substring(lineStart, Math.min(offset, source.length())).stripLeading();
+    return !before.isEmpty() && !before.startsWith("//") && !before.startsWith("/*") && !before.startsWith("*");
   }
 
   /**
@@ -116,12 +272,79 @@ final class Spans {
    * @return {@code true} if both are line comments on neighboring lines
    */
   static boolean continues(String source, Prose first, Prose second) {
-    if (first.kind() != ProseKind.LINE_COMMENT || second.kind() != ProseKind.LINE_COMMENT) {
+    if (first.kind() != ProseKind.LINE_COMMENT || second.kind() != ProseKind.LINE_COMMENT
+        || trailingComment(source, first.sourceStart(0)) || trailingComment(source, second.sourceStart(0))) {
       return false;
     }
     int from = first.sourceEnd(first.text().length());
     int to = second.sourceStart(0);
     return blankGap(source, from, to) && lineBreaks(source, from, to) == 1;
+  }
+
+  private static String decorationFree(String line) {
+    String s = line.stripLeading();
+    if (s.startsWith("///")) {
+      int i = 0;
+      while (i < s.length() && s.charAt(i) == '/') {
+        i++;
+      }
+      return s.substring(i);
+    }
+    if (s.startsWith("//")) {
+      return s.substring(2);
+    }
+    if (s.startsWith("/**")) {
+      return s.substring(3);
+    }
+    if (s.startsWith("/*")) {
+      return s.substring(2);
+    }
+    if (s.startsWith("*") && !s.startsWith("*/")) {
+      return s.substring(1);
+    }
+    return s;
+  }
+
+  private static boolean listMarker(String line) {
+    int n = line.length();
+    if (n >= 2 && "-*+".indexOf(line.charAt(0)) >= 0 && line.charAt(1) == ' ') {
+      return true;
+    }
+    int i = 0;
+    while (i < n && i < 9 && Character.isDigit(line.charAt(i))) {
+      i++;
+    }
+    return i > 0 && i + 1 < n && (line.charAt(i) == '.' || line.charAt(i) == ')') && line.charAt(i + 1) == ' ';
+  }
+
+  private static boolean htmlFragment(String text) {
+    int open = -1;
+    int close = -1;
+    int lt = text.indexOf('<');
+    while (lt >= 0) {
+      int end = lt + 1;
+      boolean closing = end < text.length() && text.charAt(end) == '/';
+      if (closing) {
+        end++;
+      }
+      int nameEnd = end;
+      while (nameEnd < text.length() && Character.isLetterOrDigit(text.charAt(nameEnd))) {
+        nameEnd++;
+      }
+      String name = text.substring(end, nameEnd).toLowerCase(Locale.ROOT);
+      boolean item = name.equals("li") || name.equals("td") || name.equals("th") || name.equals("dt")
+          || name.equals("dd") || name.equals("caption") || name.length() == 2 && name.charAt(0) == 'h'
+              && name.charAt(1) >= '1' && name.charAt(1) <= '6';
+      boolean block = name.equals("ul") || name.equals("ol") || name.equals("table") || name.equals("dl")
+          || name.equals("p") || name.equals("pre") || name.equals("blockquote");
+      if (closing && (item || block) || !closing && (block && !name.equals("ul") && !name.equals("ol"))) {
+        close = lt;
+      } else if (!closing && item) {
+        open = lt;
+      }
+      lt = text.indexOf('<', lt + 1);
+    }
+    return open > close;
   }
 
   /**

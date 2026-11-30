@@ -28,7 +28,8 @@ import java.util.Set;
  * and "had had"; the {@code allow} option changes the list. The fix deletes the second copy together with the
  * blanks in front of it.
  *
- * <p>Only plain words next to each other are compared. A word followed by punctuation, a number, an identifier or
+ * <p>A pair that differs in letter case in more than the first letter, such as "an AN" where AN is an acronym or a
+ * name, is not a repeat. Only plain words next to each other are compared. A word followed by punctuation, a number, an identifier or
  * anything hidden behind removed markup never counts as a repeat, because those are almost always intended.
  */
 public final class RepeatedWordRule extends ProseRule {
@@ -103,7 +104,8 @@ public final class RepeatedWordRule extends ProseRule {
               + text.substring(i, wordEnd).toLowerCase(Locale.ROOT);
           int gapFrom = piece.sourceEnd(firstEnd);
           int gapTo = piece.sourceStart(i);
-          if (!allowed.contains(pair) && Spans.blankGap(source, gapFrom, gapTo)) {
+          if (!allowed.contains(pair) && Spans.blankGap(source, gapFrom, gapTo)
+              && !acronymVersus(text, firstStart, firstEnd, i, wordEnd)) {
             report(context, piece, firstStart, firstEnd, i, wordEnd);
           }
         }
@@ -128,6 +130,23 @@ public final class RepeatedWordRule extends ProseRule {
       fix = Fix.of("Remove the repeated word.", TextEdit.delete(piece.sourceEnd(firstEnd), end));
     }
     context.report("The word '" + word.toLowerCase(Locale.ROOT) + "' is repeated.", start, end, fix);
+  }
+
+  private static boolean acronymVersus(String text, int firstStart, int firstEnd, int secondStart, int secondEnd) {
+    if (text.regionMatches(firstStart, text, secondStart, secondEnd - secondStart)) {
+      return false;
+    }
+    return capitals(text, firstStart, firstEnd) > 1 || capitals(text, secondStart, secondEnd) > 1;
+  }
+
+  private static int capitals(String text, int from, int to) {
+    int count = 0;
+    for (int i = from; i < to; i++) {
+      if (Character.isUpperCase(text.charAt(i))) {
+        count++;
+      }
+    }
+    return count;
   }
 
   private static boolean isWordChar(String text, int index, int limit) {
