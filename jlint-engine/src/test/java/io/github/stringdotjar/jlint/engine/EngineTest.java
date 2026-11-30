@@ -67,7 +67,7 @@ class EngineTest {
 
   @Test
   void engineRulesAreDescribedAndRegistered() {
-    assertEquals(4, EngineRules.METAS.size());
+    assertEquals(5, EngineRules.METAS.size());
     for (RuleMeta meta : EngineRules.METAS) {
       assertTrue(EngineRules.IDS.contains(meta.id()));
       assertTrue(meta.id().startsWith("jlint/"));

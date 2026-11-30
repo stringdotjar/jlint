@@ -33,8 +33,12 @@ public final class EngineRules {
   /** The id of findings about suppressions that did not suppress anything. */
   public static final String UNUSED_SUPPRESSION = "jlint/unused-suppression";
 
+  /** The id of findings about compile errors that typed analysis ran into. */
+  public static final String TYPED_ERRORS = "jlint/typed-errors";
+
   /** The ids of every engine rule. */
-  public static final Set<String> IDS = Set.of(PARSE_ERROR, RULE_CRASH, SUPPRESSION, UNUSED_SUPPRESSION);
+  public static final Set<String> IDS =
+      Set.of(PARSE_ERROR, RULE_CRASH, SUPPRESSION, UNUSED_SUPPRESSION, TYPED_ERRORS);
 
   /** The metadata of {@link #PARSE_ERROR}. */
   public static final RuleMeta PARSE_ERROR_META = RuleMeta.builder(PARSE_ERROR)
@@ -82,9 +86,23 @@ public final class EngineRules {
           """)
       .build();
 
+  /** The metadata of {@link #TYPED_ERRORS}. */
+  public static final RuleMeta TYPED_ERRORS_META = RuleMeta.builder(TYPED_ERRORS)
+      .category(Category.CORRECTNESS)
+      .level(Level.INFO)
+      .summary("Typed analysis must be able to resolve every symbol.")
+      .description("""
+          The compiler reported an error, such as an unresolved symbol, while attributing the sources for typed
+          rules. The run continues, but typed rules may miss problems around the reported location. This usually
+          means a dependency is missing from the class path given to typed analysis. The error locations are also
+          summarized in one note per run. Typed analysis must be enabled for this to be reported.
+          """)
+      .example(CodeExample.bad("class A { Missing field; }", "The type Missing is not on the class path."))
+      .build();
+
   /** The metadata of every engine rule, in id order. */
-  public static final List<RuleMeta> METAS =
-      List.of(PARSE_ERROR_META, RULE_CRASH_META, SUPPRESSION_META, UNUSED_SUPPRESSION_META);
+  public static final List<RuleMeta> METAS = List.of(PARSE_ERROR_META, RULE_CRASH_META, SUPPRESSION_META,
+      UNUSED_SUPPRESSION_META, TYPED_ERRORS_META);
 
   private EngineRules() {}
 

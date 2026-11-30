@@ -71,12 +71,14 @@ import org.jspecify.annotations.Nullable;
  *       only happens when the request enables typed analysis and some typed rule is enabled for some file. Otherwise
  *       typed rules are skipped and the result carries a single note naming them. A file javac cannot attribute
  *       cleanly (for example because of a missing dependency) still runs its typed rules; they must cope with
- *       missing symbols.
+ *       missing symbols. Without a class path, typed analysis sees only the JDK and the checked sources, never the
+ *       working directory. Compile errors found while attributing become {@code jlint/typed-errors} findings and one
+ *       note, and never fail the run.
  *   <li><b>Parse errors.</b> Each syntax error becomes a {@code jlint/parse-error} finding of level error, and all
  *       other rules are skipped for that file. A file that cannot be read gets one such finding as well.
  *   <li><b>Crashes.</b> An exception thrown by a rule becomes a {@code jlint/rule-crash} finding naming the rule and
  *       the exception message. The rule is not called again for that file; other rules and files are unaffected.
- *   <li><b>Engine rules.</b> The four engine rule ids (see {@link EngineRules}) use the level from the configuration
+ *   <li><b>Engine rules.</b> The five engine rule ids (see {@link EngineRules}) use the level from the configuration
  *       when the registry contains {@link EngineRuleProvider}, and their default level otherwise.
  *   <li><b>Comment suppressions.</b> {@code // jlint:ignore rule-a, rule-b -- reason} (ids separated by commas, the
  *       reason after two hyphens surrounded by spaces; {@code all} matches every rule). A trailing comment (code
@@ -103,6 +105,10 @@ import org.jspecify.annotations.Nullable;
  * </ul>
  */
 public final class Linter {
+
+  // javac treats an empty class path as the working directory, so an explicit entry that does not exist stands in.
+  private static final String EMPTY_CLASSPATH =
+      Path.of(System.getProperty("java.io.tmpdir"), "jlint-empty-classpath-4f2c9a7e").toString();
 
   private final RuleRegistry registry;
   private final JlintConfig config;
@@ -248,6 +254,7 @@ public final class Linter {
       sources.put(file, text);
     }
     boolean typed = typedRun(request, files, notes);
+    TypedErrors typedErrors = new TypedErrors();
     int release = request.release() != null ? request.release() : config.settings().javaRelease();
     String runKey = runKey(request, typed, release, sources);
     LintCache cache = request.cacheDir() == null ? null : new LintCache(request.cacheDir());
@@ -271,7 +278,7 @@ public final class Linter {
     }
     for (int from = 0; from < pending.size(); from += request.batchSize()) {
       List<Path> batch = pending.subList(from, Math.min(pending.size(), from + request.batchSize()));
-      lintBatch(batch, sources, typed, release, request, outcomes, notes);
+      lintBatch(batch, sources, typed, release, request, outcomes, notes, typedErrors);
       if (cache != null) {
         for (Path file : batch) {
           FileRun.Outcome outcome = outcomes.get(file);
@@ -281,6 +288,7 @@ public final class Linter {
         }
       }
     }
+    typedErrors.note(notes);
     return assemble(files, sources, outcomes, request, base, cached, notes);
   }
 
@@ -360,7 +368,7 @@ public final class Linter {
   }
 
   private void lintBatch(List<Path> batch, Map<Path, String> sources, boolean typed, int release,
-      LintRequest request, Map<Path, FileRun.Outcome> outcomes, List<String> notes) {
+      LintRequest request, Map<Path, FileRun.Outcome> outcomes, List<String> notes, TypedErrors typedErrors) {
     JavaCompiler compiler = ToolProvider.getSystemJavaCompiler();
     if (compiler == null) {
       throw new LintException("No Java compiler is available; run jlint on a JDK, not a JRE.");
@@ -391,13 +399,17 @@ public final class Linter {
               clean.add(unit);
             }
           }
-          task = task(compiler, manager, new DiagnosticCollector<>(), options(release, true, request), clean);
+          diagnostics = new DiagnosticCollector<>();
+          task = task(compiler, manager, diagnostics, options(release, true, request), clean);
           trees = new ArrayList<>();
           for (CompilationUnitTree tree : task.parse()) {
             trees.add(tree);
           }
         }
         attributed = attribute(task, notes);
+        if (attributed) {
+          typedErrors.collect(diagnostics, byUri, sources);
+        }
       }
       DocTrees docTrees = DocTrees.instance(task);
       for (CompilationUnitTree tree : trees) {
@@ -407,11 +419,22 @@ public final class Linter {
         }
         FileRun run = new FileRun(registry, file, sources.get(file), tree, docTrees, attributed,
             config.forFile(file), config.settings(), prose);
-        outcomes.put(file, run.run());
+        outcomes.put(file, withTypedErrors(run.run(), file, typedErrors));
       }
     } catch (IOException e) {
       throw new LintException("Compiler failure: " + e.getMessage(), e);
     }
+  }
+
+  private FileRun.Outcome withTypedErrors(FileRun.Outcome outcome, Path file, TypedErrors typedErrors) {
+    List<Finding> extra = typedErrors.findings(file, engineLevel(file, EngineRules.TYPED_ERRORS));
+    if (extra.isEmpty()) {
+      return outcome;
+    }
+    List<Finding> all = new ArrayList<>(outcome.findings());
+    all.addAll(extra);
+    all.sort(Finding.ORDER);
+    return new FileRun.Outcome(all, outcome.suppressed());
   }
 
   private static boolean attribute(JavacTask task, List<String> notes) throws IOException {
@@ -437,14 +460,15 @@ public final class Linter {
     List<String> options = new ArrayList<>(List.of("-proc:none", "--release", Integer.toString(release)));
     if (typed) {
       options.add("-implicit:none");
-      if (!request.classpath().isEmpty()) {
-        List<String> entries = new ArrayList<>();
-        for (Path entry : request.classpath()) {
-          entries.add(entry.toString());
-        }
-        options.add("-classpath");
-        options.add(String.join(File.pathSeparator, entries));
+      List<String> entries = new ArrayList<>();
+      for (Path entry : request.classpath()) {
+        entries.add(entry.toString());
       }
+      if (entries.isEmpty()) {
+        entries.add(EMPTY_CLASSPATH);
+      }
+      options.add("-classpath");
+      options.add(String.join(File.pathSeparator, entries));
     }
     return options;
   }
@@ -479,8 +503,12 @@ public final class Linter {
   }
 
   private Level engineLevel(Path file) {
-    Level level = config.forFile(file).levels().get(EngineRules.PARSE_ERROR);
-    return level == null ? EngineRules.defaultLevel(EngineRules.PARSE_ERROR) : level;
+    return engineLevel(file, EngineRules.PARSE_ERROR);
+  }
+
+  private Level engineLevel(Path file, String id) {
+    Level level = config.forFile(file).levels().get(id);
+    return level == null ? EngineRules.defaultLevel(id) : level;
   }
 
   private FileRun.Outcome single(Path file, String id, String message) {
@@ -571,6 +599,67 @@ public final class Linter {
   private static String relative(Path base, Path file) {
     Path shown = file.startsWith(base) ? base.relativize(file) : file;
     return shown.toString().replace('\\', '/');
+  }
+
+  private static final class TypedErrors {
+
+    private static final int SHOWN = 3;
+
+    private final Map<Path, List<Finding>> byFile = new HashMap<>();
+    private final List<String> first = new ArrayList<>();
+    private int count;
+
+    void collect(DiagnosticCollector<JavaFileObject> diagnostics, Map<URI, Path> byUri, Map<Path, String> sources) {
+      for (Diagnostic<? extends JavaFileObject> diagnostic : diagnostics.getDiagnostics()) {
+        if (diagnostic.getKind() != Diagnostic.Kind.ERROR) {
+          continue;
+        }
+        count++;
+        Path file = diagnostic.getSource() == null ? null : byUri.get(diagnostic.getSource().toUri());
+        String message = diagnostic.getMessage(Locale.ROOT).strip();
+        int newline = message.indexOf('\n');
+        if (newline >= 0) {
+          message = message.substring(0, newline).strip();
+        }
+        if (file == null) {
+          if (first.size() < SHOWN) {
+            first.add(message);
+          }
+          continue;
+        }
+        String source = sources.get(file);
+        int start = clamp(diagnostic.getStartPosition() >= 0 ? diagnostic.getStartPosition()
+            : Math.max(diagnostic.getPosition(), 0), source.length());
+        int end = Math.max(start, clamp(diagnostic.getEndPosition(), source.length()));
+        LineIndex lines = LineIndex.of(source);
+        SourceRange range = SourceRange.of(lines, start, end);
+        if (first.size() < SHOWN) {
+          first.add(file.getFileName() + ":" + range.startLine() + ": " + message);
+        }
+        byFile.computeIfAbsent(file, _ -> new ArrayList<>()).add(new Finding(EngineRules.TYPED_ERRORS, Level.INFO,
+            "The compiler could not fully resolve this, so typed rules may be incomplete here: " + message, file,
+            range));
+      }
+    }
+
+    List<Finding> findings(Path file, Level level) {
+      List<Finding> list = byFile.get(file);
+      if (list == null || !level.enabled()) {
+        return List.of();
+      }
+      List<Finding> out = new ArrayList<>(list.size());
+      for (Finding finding : list) {
+        out.add(new Finding(finding.ruleId(), level, finding.message(), file, finding.range()));
+      }
+      return out;
+    }
+
+    void note(List<String> notes) {
+      if (count > 0) {
+        notes.add("The compiler reported " + count + " error" + (count == 1 ? "" : "s") + " while attributing the "
+            + "sources, so typed results may be incomplete. First: " + String.join("; ", first) + ".");
+      }
+    }
   }
 
   private static final class SourceFile extends SimpleJavaFileObject {
