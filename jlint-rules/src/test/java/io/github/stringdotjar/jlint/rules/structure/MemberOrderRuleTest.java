@@ -37,9 +37,9 @@ class MemberOrderRuleTest {
           void setX(int x) { this.x = x; }
           void put(int v) { x = v; }
           class C {}
+          record R() {}
           interface I {}
           enum E { ONE }
-          record R() {}
           @interface N {}
         }
         """);
@@ -97,6 +97,80 @@ class MemberOrderRuleTest {
           int x;
           int getX() { return x; }
           void run() { x++; }
+        }
+        """);
+  }
+
+  @Test
+  void onlyRealFieldAccessorsAreAccessors() {
+    harness.assertClean("""
+        class A {
+          int x;
+          static final String ID = "a";
+          static final int META = 1;
+          void other() {}
+          A fluent(int x) { this.x = x; return this; }
+          int getX() { return x; }
+          A withX(int v) { x = v; return this; }
+          void setX(int v) { x = v; }
+        }
+        """);
+    harness.assertFindings("""
+        class A {
+          int x;
+          int meta() { return 3; }
+          String id() { return "id"; }
+          int getOther() { return y; }
+          void setSelf(int x) { x = x; }
+          int getX() { return x; }
+          void run() {} // expect: member-order "method 'run' should come before accessor 'getX'"
+        }
+        """);
+  }
+
+  @Test
+  void overridesAreMethodsUnlessIncluded() {
+    String source = """
+        class A {
+          int x;
+          @Override
+          public int hashCode() { return x; }
+          void run() {}
+        }
+        """;
+    harness.assertClean(source);
+    harness.options(Map.of("include-overrides", true)).assertFindings("""
+        class A {
+          int x;
+          @Override
+          public int hashCode() { return x; }
+          void run() {} // expect: member-order "method 'run' should come before accessor 'hashCode'"
+        }
+        """);
+  }
+
+  @Test
+  void recordsGroupWithClassesByDefault() {
+    harness.assertClean("""
+        class A {
+          class C {}
+          record R(int a) {}
+          interface I {}
+          enum E { ONE }
+        }
+        """);
+    harness.assertFindings("""
+        class A {
+          interface I {}
+          record R(int a) {} // expect: member-order "record 'R' should come before interface 'I'"
+        }
+        """);
+    RuleHarness separate = harness.options(Map.of("order", List.of("fields", "inner-enums", "inner-records")));
+    separate.assertClean("class A { int x; enum E { ONE } record R(int a) {} class C {} }");
+    separate.assertFindings("""
+        class A {
+          record R(int a) {}
+          enum E { ONE } // expect: member-order "enum 'E' should come before record 'R'"
         }
         """);
   }
