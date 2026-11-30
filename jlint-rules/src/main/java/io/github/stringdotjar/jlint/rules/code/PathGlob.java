@@ -16,7 +16,7 @@ import java.util.regex.Pattern;
  * matches one character except a slash. A pattern matches a path when it matches the whole path or any trailing part
  * that starts after a slash, so {@code src/test/**} works wherever the project is stored.
  */
-final class PathGlob {
+public final class PathGlob {
 
   private final Pattern pattern;
 
@@ -24,7 +24,13 @@ final class PathGlob {
     this.pattern = pattern;
   }
 
-  static PathGlob compile(String glob) {
+  /**
+   * Compiles a glob pattern.
+   *
+   * @param glob the pattern, such as {@code src/test/**}
+   * @return the compiled glob
+   */
+  public static PathGlob compile(String glob) {
     StringBuilder regex = new StringBuilder();
     int i = 0;
     while (i < glob.length()) {
@@ -53,7 +59,14 @@ final class PathGlob {
     return new PathGlob(Pattern.compile(regex.toString()));
   }
 
-  static boolean matchesAny(List<PathGlob> globs, Path file) {
+  /**
+   * Tells whether any of the globs matches a file path.
+   *
+   * @param globs the compiled globs
+   * @param file the path of the file, with either kind of separator
+   * @return {@code true} if at least one glob matches
+   */
+  public static boolean matchesAny(List<PathGlob> globs, Path file) {
     String path = file.toString().replace('\\', '/');
     for (PathGlob glob : globs) {
       if (glob.matches(path)) {
@@ -63,7 +76,13 @@ final class PathGlob {
     return false;
   }
 
-  boolean matches(String path) {
+  /**
+   * Tells whether this glob matches a path.
+   *
+   * @param path the path with forward slashes
+   * @return {@code true} if the glob matches the whole path or a trailing part of it
+   */
+  public boolean matches(String path) {
     if (pattern.matcher(path).matches()) {
       return true;
     }

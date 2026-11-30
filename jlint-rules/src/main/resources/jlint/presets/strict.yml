@@ -1,5 +1,6 @@
 # Code and documentation rules of the jlint:strict preset: the recommended rules raised to error, except that
 # comment-markup and method-parens warn and doc-style and banned-phrases stay off.
+# The typed rules only run when typed analysis is enabled; banned-apis and nullability-annotations stay off.
 rules:
   modifier-order: error
   redundant-modifier: error
@@ -31,3 +32,7 @@ rules:
   hot-path-allocation: off
   iterator-in-hot-path: off
   no-reflection: off
+  deprecated-usage: error
+  link-resolves: error
+  banned-apis: off
+  nullability-annotations: off

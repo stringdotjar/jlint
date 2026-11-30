@@ -14,6 +14,7 @@ import io.github.stringdotjar.jlint.api.Json;
 import io.github.stringdotjar.jlint.api.Rule;
 import io.github.stringdotjar.jlint.api.RuleProvider;
 import io.github.stringdotjar.jlint.api.RuleRegistry;
+import io.github.stringdotjar.jlint.api.Tier;
 import io.github.stringdotjar.jlint.config.ConfigException;
 import io.github.stringdotjar.jlint.config.ConfigLoader;
 import io.github.stringdotjar.jlint.config.JlintConfig;
@@ -60,6 +61,12 @@ import org.jspecify.annotations.Nullable;
  * <p>A marker {@code // expect: <rule-id>} means that exactly one finding of that rule starts on the same line. An
  * optional quoted text after the id must be contained in the finding's message. Several markers on one line are
  * written one after another. Every finding without a marker, and every marker without a finding, fails the test.
+ *
+ * <p>A rule whose tier is {@link Tier#TYPED} runs with typed analysis turned on and an empty class path, so its
+ * sources may only use JDK types or each other. Pass several files with {@link #lint(Map)} or
+ * {@link #assertFindings(Map)} when the rule must see types declared in other files. Compile errors in typed fixtures
+ * show up as {@code jlint/typed-errors} findings, which makes a broken fixture fail the test instead of silently
+ * hiding results.
  *
  * <p>Instances are immutable; the configuring methods return a changed copy.
  */
@@ -206,13 +213,28 @@ public final class RuleHarness {
    * @return the findings in report order
    */
   public List<Finding> lint(String source) {
-    Path dir = tempDir();
-    try {
-      Path file = write(dir, source);
-      return linter(dir).lint(request(dir, file)).findings();
-    } finally {
-      delete(dir);
+    List<Finding> out = new ArrayList<>();
+    for (Located located : lintAll(Map.of(path, source))) {
+      out.add(located.finding());
     }
+    return out;
+  }
+
+  /**
+   * Lints several files together and returns every finding, including engine findings such as parse errors.
+   *
+   * <p>All files are checked in one run, so a typed rule sees the types of the other files.
+   *
+   * @param sources the complete source of each file, keyed by its path relative to the project root, such as
+   *     {@code pkg/A.java}
+   * @return the findings in report order; use {@link Finding#file()} to tell the files apart
+   */
+  public List<Finding> lint(Map<String, String> sources) {
+    List<Finding> out = new ArrayList<>();
+    for (Located located : lintAll(sources)) {
+      out.add(located.finding());
+    }
+    return out;
   }
 
   /**
@@ -221,28 +243,45 @@ public final class RuleHarness {
    * @param source the complete source of one compilation unit, with markers
    */
   public void assertFindings(String source) {
-    List<Finding> actual = new ArrayList<>(lint(source));
-    List<Expectation> expected = expectations(source);
+    assertFindings(Map.of(path, source));
+  }
+
+  /**
+   * Lints several files together and checks the findings against the {@code // expect:} markers in each of them.
+   *
+   * @param sources the complete source of each file with markers, keyed by its path relative to the project root
+   * @see #assertFindings(String)
+   */
+  public void assertFindings(Map<String, String> sources) {
+    List<Located> actual = new ArrayList<>(lintAll(sources));
+    List<Expectation> expected = new ArrayList<>();
+    for (Map.Entry<String, String> entry : sources.entrySet()) {
+      expected.addAll(expectations(entry.getKey(), entry.getValue()));
+    }
+    String source = String.join("\n", sources.values());
     List<String> problems = new ArrayList<>();
     for (Expectation want : expected) {
-      Finding hit = null;
-      for (Finding finding : actual) {
-        if (finding.range().startLine() == want.line() && finding.ruleId().equals(want.id())
+      Located hit = null;
+      for (Located located : actual) {
+        Finding finding = located.finding();
+        if (located.path().equals(want.path()) && finding.range().startLine() == want.line()
+            && finding.ruleId().equals(want.id())
             && (want.text() == null || finding.message().contains(want.text()))) {
-          hit = finding;
+          hit = located;
           break;
         }
       }
       if (hit == null) {
-        problems.add("Missing finding on line " + want.line() + ": " + want.id()
+        problems.add("Missing finding in " + want.path() + " on line " + want.line() + ": " + want.id()
             + (want.text() == null ? "" : " containing \"" + want.text() + "\""));
       } else {
         actual.remove(hit);
       }
     }
-    for (Finding finding : actual) {
-      problems.add("Unexpected finding on line " + finding.range().startLine() + ": " + finding.ruleId() + " - "
-          + finding.message());
+    for (Located located : actual) {
+      Finding finding = located.finding();
+      problems.add("Unexpected finding in " + located.path() + " on line " + finding.range().startLine() + ": "
+          + finding.ruleId() + " - " + finding.message());
     }
     if (!problems.isEmpty()) {
       fail(String.join("\n", problems) + "\nin source:\n" + source);
@@ -255,9 +294,19 @@ public final class RuleHarness {
    * @param source the complete source of one compilation unit
    */
   public void assertClean(String source) {
-    List<Finding> findings = lint(source);
+    assertClean(Map.of(path, source));
+  }
+
+  /**
+   * Checks that several files linted together produce no findings at all.
+   *
+   * @param sources the complete source of each file, keyed by its path relative to the project root
+   */
+  public void assertClean(Map<String, String> sources) {
+    List<Finding> findings = lint(sources);
     if (!findings.isEmpty()) {
-      fail("Expected no findings but got " + describe(findings) + "\nin source:\n" + source);
+      fail("Expected no findings but got " + describe(findings) + "\nin sources:\n"
+          + String.join("\n", sources.values()));
     }
   }
 
@@ -282,11 +331,28 @@ public final class RuleHarness {
   public String fix(String source) {
     Path dir = tempDir();
     try {
-      Path file = write(dir, source);
-      linter(dir).fix(request(dir, file), 10, false);
+      Path file = write(dir, path, source);
+      linter(dir).fix(request(dir, List.of(file)), 10, false);
       return Files.readString(file, StandardCharsets.UTF_8);
     } catch (IOException e) {
       throw new UncheckedIOException(e);
+    } finally {
+      delete(dir);
+    }
+  }
+
+  private List<Located> lintAll(Map<String, String> sources) {
+    Path dir = tempDir();
+    try {
+      List<Path> files = new ArrayList<>();
+      for (Map.Entry<String, String> entry : sources.entrySet()) {
+        files.add(write(dir, entry.getKey(), entry.getValue()));
+      }
+      List<Located> out = new ArrayList<>();
+      for (Finding finding : linter(dir).lint(request(dir, files)).findings()) {
+        out.add(new Located(dir.relativize(finding.file()).toString().replace('\\', '/'), finding));
+      }
+      return out;
     } finally {
       delete(dir);
     }
@@ -322,13 +388,13 @@ public final class RuleHarness {
     return new Linter(registry, config, ProseExtractor::extract);
   }
 
-  private LintRequest request(Path dir, Path file) {
-    return LintRequest.builder().baseDirectory(dir).file(file).build();
+  private LintRequest request(Path dir, List<Path> files) {
+    return LintRequest.builder().baseDirectory(dir).files(files).typed(rule.meta().tier() == Tier.TYPED).build();
   }
 
-  private Path write(Path dir, String source) {
+  private static Path write(Path dir, String relativePath, String source) {
     try {
-      Path file = dir.resolve(path);
+      Path file = dir.resolve(relativePath);
       Files.createDirectories(file.getParent());
       Files.writeString(file, source, StandardCharsets.UTF_8);
       return file;
@@ -353,14 +419,14 @@ public final class RuleHarness {
     }
   }
 
-  private static List<Expectation> expectations(String source) {
+  private static List<Expectation> expectations(String path, String source) {
     List<Expectation> out = new ArrayList<>();
     String[] lines = source.split("\n", -1);
     for (int i = 0; i < lines.length; i++) {
       Matcher m = MARKER.matcher(lines[i]);
       while (m.find()) {
         String text = m.group(2) == null ? null : m.group(2).replace("\\\"", "\"");
-        out.add(new Expectation(i + 1, m.group(1), text));
+        out.add(new Expectation(path, i + 1, m.group(1), text));
       }
     }
     return out;
@@ -375,5 +441,7 @@ public final class RuleHarness {
     return parts.toString();
   }
 
-  private record Expectation(int line, String id, @Nullable String text) {}
+  private record Expectation(String path, int line, String id, @Nullable String text) {}
+
+  private record Located(String path, Finding finding) {}
 }

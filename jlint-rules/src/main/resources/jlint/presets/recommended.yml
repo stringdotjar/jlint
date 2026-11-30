@@ -1,5 +1,7 @@
 # Code and documentation rules of the jlint:recommended preset. Rules that need options (banned-syntax, banned-types
 # and banned-phrases) stay off until a project configures them.
+# The typed rules (deprecated-usage, link-resolves, banned-apis and nullability-annotations) only run when typed
+# analysis is enabled; banned-apis and nullability-annotations also stay off until configured.
 rules:
   modifier-order: warn
   redundant-modifier: warn
@@ -32,3 +34,7 @@ rules:
   hot-path-allocation: off
   iterator-in-hot-path: off
   no-reflection: off
+  deprecated-usage: warn
+  link-resolves: warn
+  banned-apis: off
+  nullability-annotations: off

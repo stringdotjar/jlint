@@ -17,15 +17,18 @@ import io.github.stringdotjar.jlint.api.CodeExample;
 import io.github.stringdotjar.jlint.api.FileCheck;
 import io.github.stringdotjar.jlint.api.Finding;
 import io.github.stringdotjar.jlint.api.Fix;
+import io.github.stringdotjar.jlint.api.Level;
 import io.github.stringdotjar.jlint.api.OptionSpec;
 import io.github.stringdotjar.jlint.api.Rule;
 import io.github.stringdotjar.jlint.api.RuleContext;
 import io.github.stringdotjar.jlint.api.RuleMeta;
 import io.github.stringdotjar.jlint.api.TextEdit;
+import io.github.stringdotjar.jlint.api.Tier;
 import java.io.UncheckedIOException;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
+import org.jspecify.annotations.Nullable;
 import org.junit.jupiter.api.Test;
 import org.opentest4j.AssertionFailedError;
 
@@ -154,5 +157,52 @@ class RuleHarnessTest {
   @Test
   void missingFixtureFails() {
     assertThrows(UncheckedIOException.class, () -> RuleHarness.fixture("Nope.java"));
+  }
+
+  @Test
+  void severalFilesAreLintedTogether() {
+    RuleHarness harness = harness();
+    harness.assertFindings(Map.of(
+        "p/A.java", "package p;\nclass A {\n  int bad; // expect: test-rule\n}\n",
+        "p/B.java", "package p;\nclass B {\n  int good;\n  int bad; // expect: test-rule\n}\n"));
+    harness.assertClean(Map.of("p/C.java", "package p;\nclass C { int ok; }\n"));
+    assertThrows(AssertionFailedError.class,
+        () -> harness.assertClean(Map.of("p/A.java", "package p;\nclass A { int bad; }\n")));
+    assertThrows(AssertionFailedError.class, () -> harness.assertFindings(Map.of(
+        "p/A.java", "package p;\nclass A {\n  int bad; // expect: test-rule\n}\n",
+        "p/B.java", "package p;\nclass B {\n  int bad;\n}\n")));
+    List<Finding> findings = harness.lint(Map.of("p/A.java", "package p;\nclass A { int bad; }\n"));
+    assertEquals("A.java", findings.getFirst().file().getFileName().toString());
+  }
+
+  @Test
+  void typedRulesRunTypedWithAnEmptyClassPath() {
+    Rule typed = new Rule() {
+      @Override
+      public RuleMeta meta() {
+        return RuleMeta.builder("typed-test").category(Category.STYLE).tier(Tier.TYPED).level(Level.WARN)
+            .summary("Reports resolved fields.").build();
+      }
+
+      @Override
+      public @Nullable FileCheck start(RuleContext ctx) {
+        return new FileCheck() {
+          @Override
+          public Set<Tree.Kind> kinds() {
+            return Set.of(Tree.Kind.VARIABLE);
+          }
+
+          @Override
+          public void enter(TreePath path) {
+            if (ctx.typed() && ctx.trees().orElseThrow().getElement(path) != null) {
+              ctx.report("Resolved.", path.getLeaf());
+            }
+          }
+        };
+      }
+    };
+    RuleHarness.of(typed).assertFindings("class A {\n  String s; // expect: typed-test\n}\n");
+    List<Finding> broken = RuleHarness.of(typed).lint("class A { Missing m; }");
+    assertTrue(broken.stream().anyMatch(f -> f.ruleId().equals("jlint/typed-errors")));
   }
 }
