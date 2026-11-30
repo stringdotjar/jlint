@@ -104,6 +104,8 @@ final class Markup {
   /**
    * Finds the end of an emphasis span that opens at {@code i}.
    *
+   * @param s the text
+   * @param i the index of the first emphasis character
    * @return {@code {runLength, closerIndex}}, or {@code null} when the characters at {@code i} do not open emphasis
    */
   static int @Nullable [] emphasis(String s, int i) {
@@ -197,6 +199,8 @@ final class Markup {
   /**
    * Parses an HTML tag that starts at {@code i}.
    *
+   * @param s the text
+   * @param i the index of the opening angle bracket
    * @return {@code {nameStart, nameEnd, endExclusive, closing}} or {@code null} when it is not a tag
    */
   static int @Nullable [] tag(String s, int i) {

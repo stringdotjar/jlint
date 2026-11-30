@@ -155,30 +155,6 @@ public final class BannedSyntaxRule implements Rule {
     return banned;
   }
 
-  private enum Construct {
-    COLON_CASE("Classic 'case' labels with a colon are banned; use the arrow form 'case X ->'."),
-    LABELED_STATEMENT("Labeled statements are banned."),
-    VAR("Declaring variables with 'var' is banned; write the type."),
-    ASSERT("Assert statements are banned."),
-    TERNARY("Conditional expressions (a ? b : c) are banned; use an if statement."),
-    TERNARY_NESTING("Nested conditional expressions are banned; use an if statement."),
-    STRING_SWITCH("Switching on strings is banned.");
-
-    private final String message;
-
-    Construct(String message) {
-      this.message = message;
-    }
-
-    String id() {
-      return name().toLowerCase(Locale.ROOT).replace('_', '-');
-    }
-
-    String message() {
-      return message;
-    }
-  }
-
   private static final class Check implements FileCheck {
 
     private final RuleContext ctx;
@@ -294,6 +270,30 @@ public final class BannedSyntaxRule implements Rule {
           }
         }
       }
+    }
+  }
+
+  private enum Construct {
+    COLON_CASE("Classic 'case' labels with a colon are banned; use the arrow form 'case X ->'."),
+    LABELED_STATEMENT("Labeled statements are banned."),
+    VAR("Declaring variables with 'var' is banned; write the type."),
+    ASSERT("Assert statements are banned."),
+    TERNARY("Conditional expressions (a ? b : c) are banned; use an if statement."),
+    TERNARY_NESTING("Nested conditional expressions are banned; use an if statement."),
+    STRING_SWITCH("Switching on strings is banned.");
+
+    private final String message;
+
+    Construct(String message) {
+      this.message = message;
+    }
+
+    String id() {
+      return name().toLowerCase(Locale.ROOT).replace('_', '-');
+    }
+
+    String message() {
+      return message;
     }
   }
 }

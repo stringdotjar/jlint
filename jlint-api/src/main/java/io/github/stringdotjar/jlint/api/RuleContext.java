@@ -150,17 +150,6 @@ public interface RuleContext {
   LintSettings settings();
 
   /**
-   * Reports a finding over a range of the source.
-   *
-   * @param message a sentence describing the problem
-   * @param start the offset of the first character of the problem
-   * @param end the offset just after the last character of the problem
-   * @param fix an automatic correction, or {@code null}
-   * @throws IllegalArgumentException if the range is invalid or outside the source, or the message is blank
-   */
-  void report(String message, int start, int end, @Nullable Fix fix);
-
-  /**
    * Adds a remark about the whole run, such as a configuration entry that cannot match anything.
    *
    * <p>Notes are for facts that are not tied to one place in one file. They are collected over the whole run, shown
@@ -171,18 +160,6 @@ public interface RuleContext {
    * @param message a sentence for the person running the linter; it should not depend on the file
    */
   default void note(String message) {}
-
-  /**
-   * Reports a finding over a range of the source, without a fix.
-   *
-   * @param message a sentence describing the problem
-   * @param start the offset of the first character of the problem
-   * @param end the offset just after the last character of the problem
-   * @throws IllegalArgumentException if the range is invalid or outside the source, or the message is blank
-   */
-  default void report(String message, int start, int end) {
-    report(message, start, end, null);
-  }
 
   /**
    * Reports a finding covering a tree node, without a fix.
@@ -206,6 +183,29 @@ public interface RuleContext {
   default void report(String message, Tree tree, @Nullable Fix fix) {
     report(message, startOf(tree), endOf(tree), fix);
   }
+
+  /**
+   * Reports a finding over a range of the source, without a fix.
+   *
+   * @param message a sentence describing the problem
+   * @param start the offset of the first character of the problem
+   * @param end the offset just after the last character of the problem
+   * @throws IllegalArgumentException if the range is invalid or outside the source, or the message is blank
+   */
+  default void report(String message, int start, int end) {
+    report(message, start, end, null);
+  }
+
+  /**
+   * Reports a finding over a range of the source.
+   *
+   * @param message a sentence describing the problem
+   * @param start the offset of the first character of the problem
+   * @param end the offset just after the last character of the problem
+   * @param fix an automatic correction, or {@code null}
+   * @throws IllegalArgumentException if the range is invalid or outside the source, or the message is blank
+   */
+  void report(String message, int start, int end, @Nullable Fix fix);
 
   /**
    * Returns the start offset of a tree node.

@@ -30,9 +30,10 @@ import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Properties;
+import java.util.ServiceLoader;
 
 /**
- * Runs the linter for the Gradle plugin; it is found with {@link java.util.ServiceLoader} inside the worker process.
+ * Runs the linter for the Gradle plugin; it is found with {@link ServiceLoader} inside the worker process.
  *
  * <p>The runner builds the rule registry from its own class path (so third-party rule jars on the {@code jlint}
  * configuration take part), loads the configuration, runs the requested mode and writes a small properties file

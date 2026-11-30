@@ -18,8 +18,8 @@ import java.util.List;
  */
 public record ConfigInfo(List<String> files, boolean languageTool, String baseline) implements Serializable {
 
+  private static final long serialVersionUID = 1L;
+
   /** The value for a project without a configuration file. */
   public static final ConfigInfo NONE = new ConfigInfo(List.of(), false, "");
-
-  private static final long serialVersionUID = 1L;
 }

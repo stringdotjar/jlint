@@ -5,13 +5,15 @@
  */
 package io.github.stringdotjar.jlint.gradle;
 
+import java.util.ServiceLoader;
+
 /**
  * The entry point of the linter inside the worker process.
  *
  * <p>The plugin itself is compiled for an old JDK so that it loads on any Gradle daemon, but the linter needs the
  * newest one. This small interface bridges the two: it is compiled with the plugin, while its only implementation
  * lives in the worker jar that is resolved with the {@code jlint} configuration and found through
- * {@link java.util.ServiceLoader}. The daemon never loads that implementation.
+ * {@link ServiceLoader}. The daemon never loads that implementation.
  */
 public interface JlintRunner {
 

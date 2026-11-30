@@ -261,8 +261,61 @@ public final class FieldLayoutRule implements Rule {
     }
   }
 
-  private record Layout(Map<String, Integer> tiers, int tierCount, Map<String, Integer> access, int accessCount,
-      List<String> sortBy, List<String> staticKeys, List<String> instanceKeys) {}
+  private static final class Unit {
+
+    private final List<VariableTree> variables = new ArrayList<>();
+    private final Set<String> names = new HashSet<>();
+    private final Set<String> used = new HashSet<>();
+    private final VariableTree first;
+    private final int memberStart;
+    private final int tier;
+    private final int access;
+    private int memberEnd;
+    private final boolean isStatic;
+    private final boolean isFinal;
+
+    Unit(VariableTree first, int memberStart, ClassTree type, Check check) {
+      this.first = first;
+      this.memberStart = memberStart;
+      this.tier = check.tierOf(first);
+      this.access = check.accessOf(first, type);
+      Set<Modifier> flags = first.getModifiers().getFlags();
+      this.isStatic = flags.contains(Modifier.STATIC) || Members.isInterfaceLike(type);
+      this.isFinal = flags.contains(Modifier.FINAL) || Members.isInterfaceLike(type);
+      add(first);
+    }
+
+    void add(VariableTree variable) {
+      variables.add(variable);
+      names.add(variable.getName().toString());
+      if (variable.getInitializer() != null) {
+        new TreeScanner<Void, Void>() {
+          @Override
+          public Void visitIdentifier(IdentifierTree node, Void unused) {
+            used.add(node.getName().toString());
+            return null;
+          }
+        }.scan(variable.getInitializer(), null);
+      }
+    }
+
+    String name() {
+      return first.getName().toString();
+    }
+
+    boolean uses(Unit other) {
+      for (String name : other.names) {
+        if (used.contains(name)) {
+          return true;
+        }
+      }
+      return false;
+    }
+
+    int chunkEnd(Chunks chunks) {
+      return chunks.end(memberEnd);
+    }
+  }
 
   private static final class Check implements FileCheck {
 
@@ -438,59 +491,6 @@ public final class FieldLayoutRule implements Rule {
     }
   }
 
-  private static final class Unit {
-
-    private final List<VariableTree> variables = new ArrayList<>();
-    private final Set<String> names = new HashSet<>();
-    private final Set<String> used = new HashSet<>();
-    private final VariableTree first;
-    private final int memberStart;
-    private final int tier;
-    private final int access;
-    private int memberEnd;
-    private final boolean isStatic;
-    private final boolean isFinal;
-
-    Unit(VariableTree first, int memberStart, ClassTree type, Check check) {
-      this.first = first;
-      this.memberStart = memberStart;
-      this.tier = check.tierOf(first);
-      this.access = check.accessOf(first, type);
-      Set<Modifier> flags = first.getModifiers().getFlags();
-      this.isStatic = flags.contains(Modifier.STATIC) || Members.isInterfaceLike(type);
-      this.isFinal = flags.contains(Modifier.FINAL) || Members.isInterfaceLike(type);
-      add(first);
-    }
-
-    void add(VariableTree variable) {
-      variables.add(variable);
-      names.add(variable.getName().toString());
-      if (variable.getInitializer() != null) {
-        new TreeScanner<Void, Void>() {
-          @Override
-          public Void visitIdentifier(IdentifierTree node, Void unused) {
-            used.add(node.getName().toString());
-            return null;
-          }
-        }.scan(variable.getInitializer(), null);
-      }
-    }
-
-    String name() {
-      return first.getName().toString();
-    }
-
-    boolean uses(Unit other) {
-      for (String name : other.names) {
-        if (used.contains(name)) {
-          return true;
-        }
-      }
-      return false;
-    }
-
-    int chunkEnd(Chunks chunks) {
-      return chunks.end(memberEnd);
-    }
-  }
+  private record Layout(Map<String, Integer> tiers, int tierCount, Map<String, Integer> access, int accessCount,
+      List<String> sortBy, List<String> staticKeys, List<String> instanceKeys) {}
 }

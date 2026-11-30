@@ -15,14 +15,6 @@ final class CommentLines {
 
   private CommentLines() {}
 
-  /**
-   * One line of comment text.
-   *
-   * @param text the text of the line without delimiters or the decorative star of a block comment line
-   * @param start the source offset of the first character of {@code text}
-   */
-  record Line(String text, int start) {}
-
   static List<Line> of(SourceComment comment, int minRun) {
     List<Line> out = new ArrayList<>();
     String raw = comment.text();
@@ -70,4 +62,12 @@ final class CommentLines {
     }
     return n;
   }
+
+  /**
+   * One line of comment text.
+   *
+   * @param text the text of the line without delimiters or the decorative star of a block comment line
+   * @param start the source offset of the first character of {@code text}
+   */
+  record Line(String text, int start) {}
 }

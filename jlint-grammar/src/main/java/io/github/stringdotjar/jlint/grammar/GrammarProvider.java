@@ -8,11 +8,12 @@ package io.github.stringdotjar.jlint.grammar;
 import io.github.stringdotjar.jlint.api.Rule;
 import io.github.stringdotjar.jlint.api.RuleProvider;
 import java.util.List;
+import java.util.ServiceLoader;
 
 /**
  * Registers the grammar and spelling rules of this module with the engine.
  *
- * <p>The provider is discovered through {@link java.util.ServiceLoader}, so adding the module to the class path is
+ * <p>The provider is discovered through {@link ServiceLoader}, so adding the module to the class path is
  * enough to make the rules available. The rules are {@code repeated-word}, {@code article-agreement},
  * {@code sentence-case}, {@code sentence-end}, {@code double-space} and {@code spelling}.
  */

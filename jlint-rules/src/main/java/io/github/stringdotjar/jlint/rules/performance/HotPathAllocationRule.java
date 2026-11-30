@@ -230,11 +230,11 @@ public final class HotPathAllocationRule implements Rule {
   private static final class Scanner extends HotScanner {
 
     private final Set<String> checks;
-    private final boolean allowInThrow;
     private final Deque<Map<String, String>> scopes = new ArrayDeque<>();
     private final Deque<ClassInfo> classes = new ArrayDeque<>();
     private final Set<Tree> covered = Collections.newSetFromMap(new IdentityHashMap<>());
     private int throwDepth;
+    private final boolean allowInThrow;
 
     Scanner(RuleContext ctx, Set<String> checks, boolean allowInThrow) {
       super(ctx);

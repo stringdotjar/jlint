@@ -1,0 +1,39 @@
+# jlint checks its own main sources with this file (see the jlintSelf task in build.gradle.kts).
+extends:
+  - jlint:recommended
+
+java: 25
+
+grammar:
+  words:
+    - minifiers
+    - teh
+
+rules:
+  copyright-header:
+    level: warn
+    template: |-
+      /*
+       * Copyright (c) {year} stringdotjar
+       *
+       * Licensed under the MIT License. See LICENSE in the project root.
+       */
+  field-layout:
+    level: warn
+    sort-by: [tier, access, static, final]
+  member-order:
+    level: warn
+    accessors-separate: false
+  overload-order: warn
+  no-reflection: error
+  missing-javadoc:
+    level: warn
+    scope: public
+  # Plain words that match a method name of the same file are reported, even in Javadoc prose.
+  method-parens: off
+  # The typed rules need the compile class path of every module, which this run does not have.
+  deprecated-usage: off
+  link-resolves: off
+
+exclude:
+  - "**/build/**"

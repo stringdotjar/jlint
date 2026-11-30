@@ -22,7 +22,11 @@ public enum Level {
   /** The finding is informational and never fails a build. */
   INFO,
 
-  /** The finding is a warning. Tools may be configured to fail on warnings. */
+  /**
+   * The finding is a warning.
+   *
+   * <p>Tools may be configured to fail on warnings.
+   */
   WARN,
 
   /** The finding is an error and fails the build by default. */

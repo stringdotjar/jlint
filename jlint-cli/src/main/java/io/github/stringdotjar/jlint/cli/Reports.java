@@ -28,14 +28,6 @@ final class Reports {
   private Reports() {}
 
   /**
-   * One report to write.
-   *
-   * @param format the format
-   * @param file the file, or {@code null} for standard output
-   */
-  record Target(ReportFormat format, @Nullable Path file) {}
-
-  /**
    * Reads the report options.
    *
    * @param env the environment
@@ -127,4 +119,12 @@ final class Reports {
       throw new UsageException(e.getMessage());
     }
   }
+
+  /**
+   * One report to write.
+   *
+   * @param format the format
+   * @param file the file, or {@code null} for standard output
+   */
+  record Target(ReportFormat format, @Nullable Path file) {}
 }

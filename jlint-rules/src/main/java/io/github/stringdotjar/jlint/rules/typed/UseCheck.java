@@ -36,13 +36,13 @@ import org.jspecify.annotations.Nullable;
  */
 abstract class UseCheck implements FileCheck {
 
-  private static final Set<Tree.Kind> KINDS = Set.of(Tree.Kind.IDENTIFIER, Tree.Kind.MEMBER_SELECT,
-      Tree.Kind.MEMBER_REFERENCE, Tree.Kind.NEW_CLASS, Tree.Kind.IMPORT);
-
   final RuleContext ctx;
+
   final Trees trees;
   final Elements elements;
   final Types types;
+  private static final Set<Tree.Kind> KINDS = Set.of(Tree.Kind.IDENTIFIER, Tree.Kind.MEMBER_SELECT,
+      Tree.Kind.MEMBER_REFERENCE, Tree.Kind.NEW_CLASS, Tree.Kind.IMPORT);
 
   UseCheck(RuleContext ctx) {
     this.ctx = ctx;

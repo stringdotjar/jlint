@@ -134,6 +134,16 @@ final class Dictionary {
   }
 
   /**
+   * Tells whether a word is known, ignoring letter case.
+   *
+   * @param word the word
+   * @return {@code true} if the word is in the list
+   */
+  boolean contains(String word) {
+    return contains(word, 0, word.length());
+  }
+
+  /**
    * Tells whether a slice of text is a known word, ignoring letter case.
    *
    * <p>Only the letters a to z and apostrophes (plain or curly) can match, so a slice with any other character is
@@ -169,16 +179,6 @@ final class Dictionary {
       }
     }
     return false;
-  }
-
-  /**
-   * Tells whether a word is known, ignoring letter case.
-   *
-   * @param word the word
-   * @return {@code true} if the word is in the list
-   */
-  boolean contains(String word) {
-    return contains(word, 0, word.length());
   }
 
   /**
@@ -274,6 +274,20 @@ final class Dictionary {
     return false;
   }
 
+  private int compare(int first, int second) {
+    int a = starts[first];
+    int b = starts[second];
+    int la = starts[first + 1] - a - 1;
+    int lb = starts[second + 1] - b - 1;
+    int n = Math.min(la, lb);
+    for (int i = 0; i < n; i++) {
+      if (blob[a + i] != blob[b + i]) {
+        return blob[a + i] - blob[b + i];
+      }
+    }
+    return la - lb;
+  }
+
   private int compare(int word, CharSequence text, int start, int end) {
     int from = starts[word];
     int length = starts[word + 1] - from - 1;
@@ -291,20 +305,6 @@ final class Dictionary {
       }
     }
     return length - (end - start);
-  }
-
-  private int compare(int first, int second) {
-    int a = starts[first];
-    int b = starts[second];
-    int la = starts[first + 1] - a - 1;
-    int lb = starts[second + 1] - b - 1;
-    int n = Math.min(la, lb);
-    for (int i = 0; i < n; i++) {
-      if (blob[a + i] != blob[b + i]) {
-        return blob[a + i] - blob[b + i];
-      }
-    }
-    return la - lb;
   }
 
   private int distance(char[] query, int from, int length, int[] before, int[] row, int[] after) {

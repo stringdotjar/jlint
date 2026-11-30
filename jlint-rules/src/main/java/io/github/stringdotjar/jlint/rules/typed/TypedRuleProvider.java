@@ -8,11 +8,12 @@ package io.github.stringdotjar.jlint.rules.typed;
 import io.github.stringdotjar.jlint.api.Rule;
 import io.github.stringdotjar.jlint.api.RuleProvider;
 import java.util.List;
+import java.util.ServiceLoader;
 
 /**
  * Registers the typed rules of this package with the engine.
  *
- * <p>The provider is discovered through {@link java.util.ServiceLoader}. The rules are {@code banned-apis},
+ * <p>The provider is discovered through {@link ServiceLoader}. The rules are {@code banned-apis},
  * {@code deprecated-usage}, {@code link-resolves} and {@code nullability-annotations}. All of them need typed
  * analysis and are skipped, with a note, when it is off.
  */

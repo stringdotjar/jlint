@@ -124,8 +124,8 @@ public final class SpellingRule extends ProseRule {
     private final Set<String> extra = new HashSet<>();
     private final int maxAcronym;
     private final int minLength;
-    private final boolean identifiers;
     private @Nullable FileNames names;
+    private final boolean identifiers;
 
     Speller(RuleContext context) {
       this.context = context;

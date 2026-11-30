@@ -196,22 +196,6 @@ final class Checker {
     }
   }
 
-  /**
-   * The settings that change what LanguageTool reports.
-   *
-   * @param disabledRules LanguageTool rule ids to turn off
-   * @param enabledRules LanguageTool rule ids to turn on, which wins over {@code disabledRules}
-   * @param disabledCategories LanguageTool category ids to turn off
-   * @param ignore lowercase words whose matches are dropped
-   */
-  record Settings(List<String> disabledRules, List<String> enabledRules, List<String> disabledCategories,
-      Set<String> ignore) {
-
-    String signature() {
-      return disabledRules + "|" + enabledRules + "|" + disabledCategories + "|" + new TreeSet<>(ignore);
-    }
-  }
-
   private static final class Engine {
 
     private final String signature;
@@ -235,6 +219,22 @@ final class Checker {
       for (String id : settings.enabledRules()) {
         tool.enableRule(id);
       }
+    }
+  }
+
+  /**
+   * The settings that change what LanguageTool reports.
+   *
+   * @param disabledRules LanguageTool rule ids to turn off
+   * @param enabledRules LanguageTool rule ids to turn on, which wins over {@code disabledRules}
+   * @param disabledCategories LanguageTool category ids to turn off
+   * @param ignore lowercase words whose matches are dropped
+   */
+  record Settings(List<String> disabledRules, List<String> enabledRules, List<String> disabledCategories,
+      Set<String> ignore) {
+
+    String signature() {
+      return disabledRules + "|" + enabledRules + "|" + disabledCategories + "|" + new TreeSet<>(ignore);
     }
   }
 }

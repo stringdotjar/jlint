@@ -109,8 +109,6 @@ public final class OneVarPerDeclarationRule implements Rule {
     return new Check(ctx, ctx.options().bool("allow-for-init"));
   }
 
-  private record Entry(VariableTree variable, Tree parent) {}
-
   private static final class Check implements FileCheck {
 
     private final RuleContext ctx;
@@ -217,4 +215,6 @@ public final class OneVarPerDeclarationRule implements Rule {
           TextEdit.replace(firstName, last, text.toString()));
     }
   }
+
+  private record Entry(VariableTree variable, Tree parent) {}
 }

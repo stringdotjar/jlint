@@ -63,39 +63,6 @@ final class Setup {
   }
 
   /**
-   * Everything a linting command needs to run.
-   *
-   * @param linter the linter, restricted to the {@code --rule} selection
-   * @param request what to lint
-   * @param context report information for the whole registry
-   * @param config the resolved configuration
-   * @param selected the rule ids from {@code --rule}, or an empty set for all rules
-   * @param baseDir the base directory
-   */
-  record Prepared(Linter linter, LintRequest request, ReportContext context, JlintConfig config,
-      Set<String> selected, Path baseDir) {
-
-    /**
-     * Drops findings of rules that {@code --rule} did not select.
-     *
-     * @param findings the findings
-     * @return the findings of the selected rules, or all of them when no rule was selected
-     */
-    List<Finding> select(List<Finding> findings) {
-      if (selected.isEmpty()) {
-        return findings;
-      }
-      List<Finding> kept = new ArrayList<>();
-      for (Finding finding : findings) {
-        if (selected.contains(finding.ruleId())) {
-          kept.add(finding);
-        }
-      }
-      return kept;
-    }
-  }
-
-  /**
    * Prepares a linting run.
    *
    * @param env the environment
@@ -269,4 +236,37 @@ final class Setup {
   }
 
   private record Subset(String id, List<Rule> rules) implements RuleProvider {}
+
+  /**
+   * Everything a linting command needs to run.
+   *
+   * @param linter the linter, restricted to the {@code --rule} selection
+   * @param request what to lint
+   * @param context report information for the whole registry
+   * @param config the resolved configuration
+   * @param selected the rule ids from {@code --rule}, or an empty set for all rules
+   * @param baseDir the base directory
+   */
+  record Prepared(Linter linter, LintRequest request, ReportContext context, JlintConfig config,
+      Set<String> selected, Path baseDir) {
+
+    /**
+     * Drops findings of rules that {@code --rule} did not select.
+     *
+     * @param findings the findings
+     * @return the findings of the selected rules, or all of them when no rule was selected
+     */
+    List<Finding> select(List<Finding> findings) {
+      if (selected.isEmpty()) {
+        return findings;
+      }
+      List<Finding> kept = new ArrayList<>();
+      for (Finding finding : findings) {
+        if (selected.contains(finding.ruleId())) {
+          kept.add(finding);
+        }
+      }
+      return kept;
+    }
+  }
 }

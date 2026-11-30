@@ -220,20 +220,6 @@ final class FileRun {
     return new Outcome(kept, suppressed, notes);
   }
 
-  /**
-   * The findings of one file after suppression.
-   *
-   * @param findings the remaining findings, sorted
-   * @param suppressed how many findings suppressions hid
-   * @param notes the remarks rules made about the run while checking the file; they are merged over all files
-   */
-  record Outcome(List<Finding> findings, int suppressed, List<String> notes) {
-
-    Outcome(List<Finding> findings, int suppressed) {
-      this(findings, suppressed, List.of());
-    }
-  }
-
   private static final class Active {
 
     final RuleMeta meta;
@@ -416,6 +402,20 @@ final class FileRun {
             + source.length() + ".");
       }
       raw.add(new Finding(meta.id(), level, message, file, SourceRange.of(lines, start, end), fix));
+    }
+  }
+
+  /**
+   * The findings of one file after suppression.
+   *
+   * @param findings the remaining findings, sorted
+   * @param suppressed how many findings suppressions hid
+   * @param notes the remarks rules made about the run while checking the file; they are merged over all files
+   */
+  record Outcome(List<Finding> findings, int suppressed, List<String> notes) {
+
+    Outcome(List<Finding> findings, int suppressed) {
+      this(findings, suppressed, List.of());
     }
   }
 }

@@ -199,43 +199,6 @@ public final class Linter {
     return lint(request, Map.of());
   }
 
-  /**
-   * Applies the automatic fixes of the findings of a request.
-   *
-   * <p>Fixes are applied in source order per file. A fix that conflicts with an already applied fix (see
-   * {@link Fix#conflictsWith(Fix)}) is skipped
-   * and gets another chance in the next pass, because the files are linted again between passes. In dry-run mode no
-   * file is touched and {@link FixResult#diff()} holds a unified diff instead.
-   *
-   * @param request what to fix
-   * @param maxPasses the maximum number of apply passes, at least 1
-   * @param dryRun whether to produce a diff instead of writing files
-   * @return the counts, the changed files, the remaining findings and the diff
-   * @throws IOException if a file cannot be read or written
-   * @throws IllegalArgumentException if {@code maxPasses} is below 1
-   */
-  public FixResult fix(LintRequest request, int maxPasses, boolean dryRun) throws IOException {
-    return new Fixer(this).fix(request, maxPasses, dryRun);
-  }
-
-  /**
-   * Builds a baseline from the findings of a request, ignoring any existing baseline.
-   *
-   * @param request what to lint; its baseline settings are overridden
-   * @param file where to write the baseline
-   * @return the baseline that was written
-   * @throws IOException if writing fails
-   */
-  public Baseline writeBaseline(LintRequest request, Path file) throws IOException {
-    LintRequest all = new LintRequest(request.files(), request.roots(), request.baseDirectory(),
-        request.classpath(), request.release(), request.typed(), null, false, request.cacheDir(),
-        request.batchSize());
-    LintResult result = lint(all);
-    Baseline baseline = Baseline.of(result.findings(), base(request));
-    baseline.write(base(request).resolve(file));
-    return baseline;
-  }
-
   LintResult lint(LintRequest request, Map<Path, String> overrides) {
     Path base = base(request);
     List<Path> files = discover(request);
@@ -294,8 +257,50 @@ public final class Linter {
     return assemble(files, sources, outcomes, request, base, cached, notes);
   }
 
+  /**
+   * Applies the automatic fixes of the findings of a request.
+   *
+   * <p>Fixes are applied in source order per file. A fix that conflicts with an already applied fix (see
+   * {@link Fix#conflictsWith(Fix)}) is skipped
+   * and gets another chance in the next pass, because the files are linted again between passes. In dry-run mode no
+   * file is touched and {@link FixResult#diff()} holds a unified diff instead.
+   *
+   * @param request what to fix
+   * @param maxPasses the maximum number of apply passes, at least 1
+   * @param dryRun whether to produce a diff instead of writing files
+   * @return the counts, the changed files, the remaining findings and the diff
+   * @throws IOException if a file cannot be read or written
+   * @throws IllegalArgumentException if {@code maxPasses} is below 1
+   */
+  public FixResult fix(LintRequest request, int maxPasses, boolean dryRun) throws IOException {
+    return new Fixer(this).fix(request, maxPasses, dryRun);
+  }
+
+  /**
+   * Builds a baseline from the findings of a request, ignoring any existing baseline.
+   *
+   * @param request what to lint; its baseline settings are overridden
+   * @param file where to write the baseline
+   * @return the baseline that was written
+   * @throws IOException if writing fails
+   */
+  public Baseline writeBaseline(LintRequest request, Path file) throws IOException {
+    LintRequest all = new LintRequest(request.files(), request.roots(), request.baseDirectory(),
+        request.classpath(), request.release(), request.typed(), null, false, request.cacheDir(),
+        request.batchSize());
+    LintResult result = lint(all);
+    Baseline baseline = Baseline.of(result.findings(), base(request));
+    baseline.write(base(request).resolve(file));
+    return baseline;
+  }
+
   String relative(LintRequest request, Path file) {
     return relative(base(request), file);
+  }
+
+  private static String relative(Path base, Path file) {
+    Path shown = file.startsWith(base) ? base.relativize(file) : file;
+    return shown.toString().replace('\\', '/');
   }
 
   private LintResult assemble(List<Path> files, Map<Path, String> sources, Map<Path, FileRun.Outcome> outcomes,
@@ -600,11 +605,6 @@ public final class Linter {
   private Path base(LintRequest request) {
     Path base = request.baseDirectory();
     return base == null ? config.baseDirectory() : base.toAbsolutePath().normalize();
-  }
-
-  private static String relative(Path base, Path file) {
-    Path shown = file.startsWith(base) ? base.relativize(file) : file;
-    return shown.toString().replace('\\', '/');
   }
 
   private static final class TypedErrors {

@@ -170,7 +170,8 @@ jlint needs JDK 25. With `JAVA_HOME` pointing at a JDK 25 installation, run:
 ```
 
 This compiles every module, runs the tests, checks that the combined test coverage stays at or above 70% of lines
-and 60% of branches, and builds the Javadoc with every lint check turned on.
+and 60% of branches, builds the Javadoc with every lint check turned on, and lints jlint's own sources with jlint
+(`./gradlew jlintSelf`, configured by the `jlint.yml` in the repository root).
 
 ## License
 

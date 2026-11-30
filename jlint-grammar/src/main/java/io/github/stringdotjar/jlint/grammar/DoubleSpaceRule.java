@@ -84,6 +84,26 @@ public final class DoubleSpaceRule extends ProseRule {
     }
   }
 
+  private static void check(RuleContext context, Prose piece, int from, int to, boolean allowAfterPeriod) {
+    String source = context.source();
+    String text = piece.text();
+    int start = piece.sourceStart(from);
+    int stop = piece.sourceStart(to);
+    int end = start;
+    while (end < stop && source.charAt(end) == ' ') {
+      end++;
+    }
+    if (end != stop || stop - start < 2) {
+      return;
+    }
+    boolean afterPeriod = ".!?".indexOf(text.charAt(from - 1)) >= 0 && stop - start == 2;
+    if (allowAfterPeriod && afterPeriod || aligned(source, start, stop)) {
+      return;
+    }
+    context.report("Use a single space instead of " + (stop - start) + " spaces.", start, stop,
+        Fix.of("Collapse the spaces.", TextEdit.replace(start, stop, " ")));
+  }
+
   private static boolean aligned(String source, int start, int stop) {
     int lineStart = source.lastIndexOf('\n', start) + 1;
     int column = stop - lineStart;
@@ -106,23 +126,4 @@ public final class DoubleSpaceRule extends ProseRule {
     return end < 0 ? source.length() : end;
   }
 
-  private static void check(RuleContext context, Prose piece, int from, int to, boolean allowAfterPeriod) {
-    String source = context.source();
-    String text = piece.text();
-    int start = piece.sourceStart(from);
-    int stop = piece.sourceStart(to);
-    int end = start;
-    while (end < stop && source.charAt(end) == ' ') {
-      end++;
-    }
-    if (end != stop || stop - start < 2) {
-      return;
-    }
-    boolean afterPeriod = ".!?".indexOf(text.charAt(from - 1)) >= 0 && stop - start == 2;
-    if (allowAfterPeriod && afterPeriod || aligned(source, start, stop)) {
-      return;
-    }
-    context.report("Use a single space instead of " + (stop - start) + " spaces.", start, stop,
-        Fix.of("Collapse the spaces.", TextEdit.replace(start, stop, " ")));
-  }
 }

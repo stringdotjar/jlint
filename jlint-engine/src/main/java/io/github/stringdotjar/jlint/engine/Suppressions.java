@@ -242,6 +242,12 @@ final class Suppressions {
     }
   }
 
-  /** A problem with a suppression, reported as a {@code jlint/suppression} finding. */
+  /**
+   * A problem with a suppression, reported as a {@code jlint/suppression} finding.
+   *
+   * @param message what is wrong
+   * @param start the offset where the finding starts
+   * @param end the offset where the finding ends
+   */
   record Problem(String message, int start, int end) {}
 }

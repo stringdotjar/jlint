@@ -252,22 +252,6 @@ public final class Baseline {
     return out.append('"').toString();
   }
 
-  /**
-   * One known finding.
-   *
-   * @param file the file path relative to the base directory, using forward slashes
-   * @param rule the rule id
-   * @param message the finding message
-   * @param hash the hash of the offending line, see {@link Baseline#lineHash(String, LineIndex, int)}
-   */
-  public record Entry(String file, String rule, String message, String hash) {
-
-    private static final Comparator<Entry> ORDER = Comparator.comparing(Entry::file)
-        .thenComparing(Entry::rule)
-        .thenComparing(Entry::message)
-        .thenComparing(Entry::hash);
-  }
-
   /** Consumes baseline entries while matching the findings of one run. */
   public static final class Matcher {
 
@@ -300,5 +284,21 @@ public final class Baseline {
       }
       return true;
     }
+  }
+
+  /**
+   * One known finding.
+   *
+   * @param file the file path relative to the base directory, using forward slashes
+   * @param rule the rule id
+   * @param message the finding message
+   * @param hash the hash of the offending line, see {@link Baseline#lineHash(String, LineIndex, int)}
+   */
+  public record Entry(String file, String rule, String message, String hash) {
+
+    private static final Comparator<Entry> ORDER = Comparator.comparing(Entry::file)
+        .thenComparing(Entry::rule)
+        .thenComparing(Entry::message)
+        .thenComparing(Entry::hash);
   }
 }

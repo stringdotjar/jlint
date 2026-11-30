@@ -55,6 +55,9 @@ Javadoc with all lint checks as errors:
 ./gradlew build
 ```
 
+- `build` also runs `jlintSelf`, which lints the main sources of every module with jlint itself, using the `jlint.yml`
+  in the repository root. Warnings fail it. `./gradlew jlintSelfFix` applies the safe automatic fixes. Fix real
+  findings; suppress one only for a genuine false positive, with a reason, and report the false positive.
 - The root `test` and `check` tasks verify the aggregated coverage of all modules: at least **70% of lines** and
   **60% of branches**. A module whose only source is `package-info.java` contributes nothing and is skipped by
   Javadoc.
@@ -120,6 +123,9 @@ Order fields by alignment tier first, then by modifier:
   column (`LineIndex`). Do not use javac's `LineMap` for printed columns, because it expands tabs.
 - `SourceComment.text()` is the raw comment including delimiters. `Prose` is the cleaned natural-language text with a
   per-character map back to source offsets.
+- A rule checks its option values when the configuration loads by overriding `Rule.validate(RuleOptions)`; the loader
+  turns what it returns into configuration problems at the position of the option. A rule may call
+  `RuleContext.note(...)` for a remark about the whole run (equal notes are merged and never fail the run).
 - Rule ids and option names are kebab-case. Third-party rule ids use a `namespace/` prefix. The option name `level`
   is reserved.
 

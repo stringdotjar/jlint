@@ -123,10 +123,10 @@ final class DocTags implements Rule {
   private static final class Check implements FileCheck {
 
     private final RuleContext context;
+    private final Docs docs;
     private final boolean typeParams;
     private final boolean requireReturn;
     private final boolean requireThrows;
-    private final Docs docs;
 
     Check(RuleContext context) {
       this.context = context;
