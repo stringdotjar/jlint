@@ -79,6 +79,14 @@ abstract class UseCheck implements FileCheck {
    */
   void staticImport(TypeElement owner, String name, ImportTree tree) {}
 
+  /**
+   * Called for every plain import of a type and every import on demand of a package.
+   *
+   * @param imported the imported type, or the package of an import on demand
+   * @param tree the import
+   */
+  void typeImport(Element imported, ImportTree tree) {}
+
   @Override
   public Set<Tree.Kind> kinds() {
     return KINDS;
@@ -163,15 +171,23 @@ abstract class UseCheck implements FileCheck {
   }
 
   private void importOf(TreePath path, ImportTree tree) {
-    if (!tree.isStatic() || !(tree.getQualifiedIdentifier() instanceof MemberSelectTree select)) {
+    if (!(tree.getQualifiedIdentifier() instanceof MemberSelectTree select)) {
       return;
     }
     String name = select.getIdentifier().toString();
-    if (name.equals("*") || !interested(name)) {
+    TreePath selectPath = new TreePath(path, select);
+    if (!tree.isStatic()) {
+      Element imported = trees.getElement(name.equals("*") ? new TreePath(selectPath, select.getExpression())
+          : selectPath);
+      if (imported != null) {
+        typeImport(imported, tree);
+      }
       return;
     }
-    TreePath owner = new TreePath(new TreePath(path, select), select.getExpression());
-    if (trees.getElement(owner) instanceof TypeElement type) {
+    if (!name.equals("*") && !interested(name)) {
+      return;
+    }
+    if (trees.getElement(new TreePath(selectPath, select.getExpression())) instanceof TypeElement type) {
       staticImport(type, name, tree);
     }
   }

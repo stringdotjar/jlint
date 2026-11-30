@@ -265,4 +265,83 @@ class BannedApisRuleTest {
     List<Finding> findings = banning("java.util.List#getFirst").lint("class Test { Missing m; }");
     assertEquals(List.of("jlint/typed-errors"), findings.stream().map(Finding::ruleId).toList());
   }
+
+  @Test
+  void packageEntriesBanEveryTypeOfThePackage() {
+    for (String entry : List.of("java.util.concurrent.atomic", "java.util.concurrent.atomic.*")) {
+      banning(entry).assertFindings("""
+          import java.util.concurrent.atomic.AtomicInteger; // expect: banned-apis
+          import java.util.concurrent.atomic.*; // expect: banned-apis
+          import java.util.concurrent.locks.ReentrantLock;
+
+          class Test {
+            AtomicInteger counter = new AtomicInteger(); // expect: banned-apis // expect: banned-apis // expect: banned-apis
+            ReentrantLock lock = new ReentrantLock();
+
+            int run() {
+              return counter.incrementAndGet(); // expect: banned-apis
+            }
+          }
+          """);
+    }
+  }
+
+  @Test
+  void packageEntriesDoNotCoverSubpackagesUnlessTheyEndInTwoStars() {
+    String source = """
+        class Test {
+          java.util.concurrent.atomic.AtomicLong value; // expect: banned-apis
+          java.util.concurrent.ConcurrentHashMap<String, String> map; // expect: banned-apis
+        }
+        """;
+    banning("java.util.concurrent").assertFindings(source.replace(" // expect: banned-apis\n  java.util.concurrent.Conc",
+        "\n  java.util.concurrent.Conc"));
+    banning("java.util.concurrent.**").assertFindings(source);
+  }
+
+  @Test
+  void packageEntriesMatchStaticMembersAndImports() {
+    banning("java.util.concurrent.TimeUnit").assertClean("class Test {}");
+    banning("java.util.concurrent").assertFindings("""
+        import static java.util.concurrent.TimeUnit.SECONDS; // expect: banned-apis
+        import static java.util.concurrent.TimeUnit.*; // expect: banned-apis
+
+        class Test {
+          Object run() {
+            return SECONDS; // expect: banned-apis
+          }
+        }
+        """);
+  }
+
+  @Test
+  void aNameThatIsATypeIsNotReadAsAPackage() {
+    banning("java.util.List").assertFindings("""
+        import java.util.ArrayList;
+        import java.util.List;
+
+        class Test {
+          List<String> names = new ArrayList<>(); // expect: banned-apis
+        }
+        """);
+  }
+
+  @Test
+  void unknownPackagesAreReportedAsNotesButDeepOnesAreKept() {
+    Map<String, String> files = Map.of("A.java", "class A {}");
+    List<String> notes = banning("com.example.nothing", "com.example.nothing.*").notes(files);
+    assertEquals(2, notes.size(), notes.toString());
+    assertTrue(banning("java.util.concurrent", "java.util.**").notes(files).isEmpty());
+  }
+
+  @Test
+  void packageEntrySyntaxIsValidatedWhenTheConfigurationLoads() {
+    assertTrue(RuleHarness.problems(new BannedApisRule(), Map.of("apis",
+        List.of("java.lang.foreign", "java.lang.foreign.*", "java.lang.foreign.**", "java.util.List#getFirst")))
+        .isEmpty());
+    for (String bad : List.of("java.lang.*.foreign", "java..foreign", "java.lang.", ".*", "**", "java.lang.foreign.***",
+        "java.lang.*#foo", "java lang")) {
+      assertEquals(1, RuleHarness.problems(new BannedApisRule(), Map.of("apis", List.of(bad))).size(), bad);
+    }
+  }
 }

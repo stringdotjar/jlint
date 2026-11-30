@@ -38,3 +38,5 @@ The first stable release.
 - **Extension point** for third-party rule sets through the `RuleProvider` service interface.
 - **Scoped tag checks.** `doc-tags` takes the options `scope` (default `public`) and `skip-overrides` (default on),
   so internal helpers and overriding methods are not forced to repeat every tag.
+- **Package bans.** The `apis` option of `banned-apis` accepts packages: `java.lang.foreign` or `java.lang.foreign.*`
+  for the types of one package, and `java.lang.foreign.**` to include its subpackages.

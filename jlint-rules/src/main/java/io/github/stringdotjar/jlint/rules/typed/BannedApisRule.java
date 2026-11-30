@@ -40,6 +40,8 @@ import org.jspecify.annotations.Nullable;
  *
  * <ul>
  *   <li>a type, such as {@code java.util.Optional}, which bans every use of the type;
+ *   <li>a package, such as {@code java.lang.foreign} or {@code java.lang.foreign.*} (every type of that package, not
+ *       of its subpackages) or {@code java.lang.foreign.**} (the package and its subpackages);
  *   <li>a member, such as {@code java.util.List#getFirst} (any overload), a field such as
  *       {@code java.lang.System#out}, or a constructor written as {@code java.util.ArrayList#<init>};
  *   <li>a member with a descriptor, such as {@code java.lang.String#repeat(int)}, which only bans that overload. The
@@ -47,7 +49,8 @@ import org.jspecify.annotations.Nullable;
  * </ul>
  *
  * <p>Reported are method calls, method references, constructor calls, field accesses, uses of a banned type and static
- * imports (at the import and at each use). Plain imports of a banned type are not reported, because every use is.
+ * imports (at the import and at each use). Plain imports of a banned type are not reported, because every use is, but imports of the types of a banned
+ * package (including imports on demand) are.
  * Entries that name a type or member the compiler cannot find are ignored, and the run reports a note that names
  * each of them once, so a typo does not go unnoticed. The note is not a finding, so it never fails the run.
  *
@@ -79,8 +82,9 @@ public final class BannedApisRule implements Rule {
       .summary("Bans the types, methods, constructors and fields listed in the apis option.")
       .description("""
           Reports every use of the APIs listed in the apis option. An entry is a type (java.util.Optional), a \
-          member (java.util.List#getFirst for any overload, java.lang.System#out for a field, \
-          java.util.ArrayList#<init> for constructors) or a member with a descriptor of fully qualified erased \
+          package (java.lang.foreign or java.lang.foreign.* for the types of that package, java.lang.foreign.** \
+          to include subpackages), a member (java.util.List#getFirst for any overload, java.lang.System#out for a \
+          field, java.util.ArrayList#<init> for constructors) or a member with a descriptor of fully qualified erased \
           parameter types (java.lang.String#repeat(int)). Entries are matched by what the compiler resolves, so a \
           banned method is found through inheritance: java.util.List#getFirst also matches calls on an ArrayList \
           and on interfaces that extend List, but not an unrelated method with the same name. Method calls, method \
@@ -89,7 +93,8 @@ public final class BannedApisRule implements Rule {
           the overrides section of the configuration for those paths. This rule is typed, so it only runs when \
           typed analysis is enabled. Files that match a glob of the allow-in option are skipped.""")
       .option(OptionSpec.stringList("apis", List.of(), """
-          The banned APIs: types such as "java.util.Optional", members such as "java.util.List#getFirst" or \
+          The banned APIs: types such as "java.util.Optional", packages such as "java.lang.foreign", \
+          "java.lang.foreign.*" or "java.lang.foreign.**" (with subpackages), members such as "java.util.List#getFirst" or \
           "java.lang.System#out", constructors such as "java.util.ArrayList#<init>", and members with a \
           descriptor such as "java.lang.String#repeat(int)"."""))
       .option(OptionSpec.string("message", "The API '{api}' is banned here.", """
@@ -179,6 +184,14 @@ public final class BannedApisRule implements Rule {
       String entry = set.match(used, receiver);
       if (entry != null) {
         report(message.replace("{api}", entry), path);
+      }
+    }
+
+    @Override
+    void typeImport(Element imported, ImportTree tree) {
+      String entry = set.matchImport(imported);
+      if (entry != null) {
+        ctx.report(message.replace("{api}", entry), tree);
       }
     }
 

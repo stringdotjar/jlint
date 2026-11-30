@@ -208,7 +208,7 @@
                     "type": "string"
                   },
                   "default": [],
-                  "description": "The banned APIs: types such as \"java.util.Optional\", members such as \"java.util.List#getFirst\" or \"java.lang.System#out\", constructors such as \"java.util.ArrayList#<init>\", and members with a descriptor such as \"java.lang.String#repeat(int)\"."
+                  "description": "The banned APIs: types such as \"java.util.Optional\", packages such as \"java.lang.foreign\", \"java.lang.foreign.*\" or \"java.lang.foreign.**\" (with subpackages), members such as \"java.util.List#getFirst\" or \"java.lang.System#out\", constructors such as \"java.util.ArrayList#<init>\", and members with a descriptor such as \"java.lang.String#repeat(int)\"."
                 },
                 "message": {
                   "type": "string",

@@ -29,6 +29,12 @@ import org.jspecify.annotations.Nullable;
  * descriptor ({@code java.lang.String#repeat(int)}). The descriptor lists the erased, fully qualified parameter types
  * separated by commas, and arrays are written with {@code []}.
  *
+ * <p>An entry without a {@code #} that names a package instead of a type bans every type of that package: write
+ * {@code java.lang.foreign} or {@code java.lang.foreign.*} for the types of that package only, and
+ * {@code java.lang.foreign.**} for the package and all of its subpackages. A package entry matches every use of one of
+ * its types, of a member of one of its types, and every import of one of its types. A name that is both a type and a
+ * package is read as the type.
+ *
  * <p>A member entry matches in three situations. The used method is the entry's method. The used method overrides
  * the entry's method (so {@code List#getFirst} also matches the {@code getFirst} of {@code ArrayList}). Or the entry
  * names a type that merely inherits the method, and the receiver of the use is an instance of that type (so
@@ -40,6 +46,7 @@ import org.jspecify.annotations.Nullable;
 final class ApiSet {
 
   private final List<Target> targets = new ArrayList<>();
+  private final List<PackageTarget> packages = new ArrayList<>();
   private final Set<String> names = new HashSet<>();
   private final List<String> unmatched = new ArrayList<>();
   private final Elements elements;
@@ -49,6 +56,11 @@ final class ApiSet {
     this.elements = elements;
     this.types = types;
     for (String entry : entries) {
+      PackageTarget pack = resolvePackage(entry.strip());
+      if (pack != null) {
+        packages.add(pack);
+        continue;
+      }
       Target target = resolve(entry.strip());
       if (target == null || target.members != null && target.members.isEmpty()) {
         if (!entry.isBlank()) {
@@ -70,6 +82,13 @@ final class ApiSet {
     if (hash == 0) {
       return "has no type before the '#'.";
     }
+    if (hash < 0 && !validTypeOrPackage(text)) {
+      return "is not a type or package name. Write a type such as java.util.Optional, or a package such as "
+          + "java.lang.foreign, java.lang.foreign.* or java.lang.foreign.**.";
+    }
+    if (hash > 0 && text.substring(0, hash).contains("*")) {
+      return "uses a wildcard before the '#'. Wildcards only work for whole packages, without a member.";
+    }
     if (hash > 0) {
       String member = text.substring(hash + 1).strip();
       int open = member.indexOf('(');
@@ -85,14 +104,22 @@ final class ApiSet {
   }
 
   boolean isEmpty() {
-    return targets.isEmpty();
+    return targets.isEmpty() && packages.isEmpty();
   }
 
   boolean mentions(CharSequence simpleName) {
-    return names.contains(simpleName.toString());
+    return !packages.isEmpty() || names.contains(simpleName.toString());
+  }
+
+  @Nullable String matchImport(Element imported) {
+    return matchPackage(imported);
   }
 
   @Nullable String match(Element used, Supplier<@Nullable TypeMirror> receiver) {
+    String inPackage = matchPackage(used);
+    if (inPackage != null) {
+      return inPackage;
+    }
     for (Target target : targets) {
       if (target.members == null) {
         if (used.equals(target.owner)) {
@@ -108,6 +135,10 @@ final class ApiSet {
   }
 
   @Nullable String matchStaticImport(TypeElement owner, String name) {
+    String inPackage = matchPackage(owner);
+    if (inPackage != null) {
+      return inPackage;
+    }
     for (Target target : targets) {
       if (target.members == null || !target.name.equals(name)) {
         continue;
@@ -119,6 +150,54 @@ final class ApiSet {
       }
     }
     return null;
+  }
+
+  private @Nullable String matchPackage(Element used) {
+    if (packages.isEmpty()) {
+      return null;
+    }
+    String home = elements.getPackageOf(used).getQualifiedName().toString();
+    for (PackageTarget target : packages) {
+      if (home.equals(target.name) || target.deep && home.startsWith(target.name + ".")) {
+        return target.entry;
+      }
+    }
+    return null;
+  }
+
+  private static boolean validTypeOrPackage(String text) {
+    String name = text;
+    if (name.endsWith(".**")) {
+      name = name.substring(0, name.length() - 3);
+    } else if (name.endsWith(".*")) {
+      name = name.substring(0, name.length() - 2);
+    }
+    if (name.isEmpty()) {
+      return false;
+    }
+    for (String part : name.split("\\.", -1)) {
+      if (part.isEmpty() || !Character.isJavaIdentifierStart(part.charAt(0))
+          || !part.chars().allMatch(Character::isJavaIdentifierPart)) {
+        return false;
+      }
+    }
+    return true;
+  }
+
+  private @Nullable PackageTarget resolvePackage(String entry) {
+    if (entry.isEmpty() || entry.indexOf('#') >= 0) {
+      return null;
+    }
+    boolean deep = entry.endsWith(".**");
+    boolean wild = deep || entry.endsWith(".*");
+    String name = wild ? entry.substring(0, entry.length() - (deep ? 3 : 2)) : entry;
+    if (!wild && elements.getTypeElement(name.replace('$', '.')) != null) {
+      return null;
+    }
+    if (elements.getPackageElement(name) == null && !deep) {
+      return null;
+    }
+    return new PackageTarget(entry, name, deep);
   }
 
   static String describe(Element element, Types types) {
@@ -232,6 +311,8 @@ final class ApiSet {
   List<String> unmatched() {
     return unmatched;
   }
+
+  private record PackageTarget(String entry, String name, boolean deep) {}
 
   private record Target(String entry, TypeElement owner, String name, @Nullable List<Element> members) {}
 }
