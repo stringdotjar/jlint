@@ -48,7 +48,8 @@ Most rules only read the syntax tree. A few rules (`banned-apis`, `deprecated-us
 enabled (`typed = true` in the Gradle plugin). Typed analysis starts from an empty class path plus the one you pass, so
 give it the compile class path of the sources. When the compiler reports errors while attributing, such as a missing
 dependency, the run continues, prints one note with the first few errors, and reports each location as a
-`jlint/typed-errors` finding (level `info`) so you know typed results may be incomplete there.
+`jlint/typed-errors` finding (level `info`) so you know typed results may be incomplete there. A `banned-apis` entry that names a type or member the compiler
+cannot resolve is ignored, but the run prints one note that names it, so a typo does not go unnoticed.
 
 ## Gradle plugin
 

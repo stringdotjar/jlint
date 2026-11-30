@@ -59,6 +59,7 @@ final class FileRun {
   private final ProseSource proseSource;
   private final LineIndex lines;
   private final List<Finding> raw = new ArrayList<>();
+  private final List<String> notes = new ArrayList<>();
   private final List<Active> actives = new ArrayList<>();
   private final boolean typed;
 
@@ -216,7 +217,7 @@ final class FileRun {
     }
     kept.addAll(raw);
     kept.sort(Finding.ORDER);
-    return new Outcome(kept, suppressed);
+    return new Outcome(kept, suppressed, notes);
   }
 
   /**
@@ -224,8 +225,14 @@ final class FileRun {
    *
    * @param findings the remaining findings, sorted
    * @param suppressed how many findings suppressions hid
+   * @param notes the remarks rules made about the run while checking the file; they are merged over all files
    */
-  record Outcome(List<Finding> findings, int suppressed) {}
+  record Outcome(List<Finding> findings, int suppressed, List<String> notes) {
+
+    Outcome(List<Finding> findings, int suppressed) {
+      this(findings, suppressed, List.of());
+    }
+  }
 
   private static final class Active {
 
@@ -393,6 +400,13 @@ final class FileRun {
     @Override
     public LintSettings settings() {
       return lintSettings;
+    }
+
+    @Override
+    public void note(String message) {
+      if (!message.isBlank() && !notes.contains(message)) {
+        notes.add(message);
+      }
     }
 
     @Override

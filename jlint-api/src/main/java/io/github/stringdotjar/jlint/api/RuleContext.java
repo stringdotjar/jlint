@@ -161,6 +161,18 @@ public interface RuleContext {
   void report(String message, int start, int end, @Nullable Fix fix);
 
   /**
+   * Adds a remark about the whole run, such as a configuration entry that cannot match anything.
+   *
+   * <p>Notes are for facts that are not tied to one place in one file. They are collected over the whole run, shown
+   * once each (equal messages from many files are merged) and never fail it. A rule may call this in
+   * {@link Rule#start(RuleContext)} for every file without worrying about repeats. The default implementation drops
+   * the note, so tools that run rules without an engine need not support it.
+   *
+   * @param message a sentence for the person running the linter; it should not depend on the file
+   */
+  default void note(String message) {}
+
+  /**
    * Reports a finding over a range of the source, without a fix.
    *
    * @param message a sentence describing the problem

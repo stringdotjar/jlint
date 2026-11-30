@@ -354,6 +354,27 @@ public final class RuleHarness {
     }
   }
 
+  /**
+   * Lints several files together and returns the notes the run produced.
+   *
+   * <p>Notes are remarks about the whole run, such as {@code RuleContext.note(...)}.
+   *
+   * @param sources the complete source of each file, keyed by its path relative to the project root
+   * @return the notes in report order, each distinct message once
+   */
+  public List<String> notes(Map<String, String> sources) {
+    Path dir = tempDir();
+    try {
+      List<Path> files = new ArrayList<>();
+      for (Map.Entry<String, String> entry : sources.entrySet()) {
+        files.add(write(dir, entry.getKey(), entry.getValue()));
+      }
+      return linter(dir).lint(request(dir, files)).notes();
+    } finally {
+      delete(dir);
+    }
+  }
+
   private List<Located> lintAll(Map<String, String> sources) {
     Path dir = tempDir();
     try {

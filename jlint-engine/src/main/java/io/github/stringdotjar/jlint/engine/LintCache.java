@@ -35,7 +35,7 @@ import org.jspecify.annotations.Nullable;
  */
 final class LintCache {
 
-  private static final int MAGIC = 0x4A4C4331;
+  private static final int MAGIC = 0x4A4C4332;
 
   private final Path directory;
 
@@ -63,16 +63,24 @@ final class LintCache {
       for (int i = 0; i < count; i++) {
         findings.add(readFinding(in, file));
       }
+      int noteCount = in.readInt();
+      if (noteCount < 0 || noteCount > bytes.length) {
+        return null;
+      }
+      List<String> notes = new ArrayList<>(noteCount);
+      for (int i = 0; i < noteCount; i++) {
+        notes.add(readString(in));
+      }
       if (in.available() != 0) {
         return null;
       }
-      return new Entry(findings, suppressed);
+      return new Entry(findings, suppressed, notes);
     } catch (IOException | RuntimeException e) {
       return null;
     }
   }
 
-  void store(String key, List<Finding> findings, int suppressed) {
+  void store(String key, List<Finding> findings, int suppressed, List<String> notes) {
     ByteArrayOutputStream bytes = new ByteArrayOutputStream(256);
     try (DataOutputStream out = new DataOutputStream(bytes)) {
       out.writeInt(MAGIC);
@@ -80,6 +88,10 @@ final class LintCache {
       out.writeInt(findings.size());
       for (Finding finding : findings) {
         writeFinding(out, finding);
+      }
+      out.writeInt(notes.size());
+      for (String note : notes) {
+        writeString(out, note);
       }
     } catch (IOException e) {
       return;
@@ -193,6 +205,7 @@ final class LintCache {
    *
    * @param findings the findings after suppression, attached to the file that was asked about
    * @param suppressed how many findings suppressions hid
+   * @param notes the remarks that rules made about the run while checking the file
    */
-  record Entry(List<Finding> findings, int suppressed) {}
+  record Entry(List<Finding> findings, int suppressed, List<String> notes) {}
 }

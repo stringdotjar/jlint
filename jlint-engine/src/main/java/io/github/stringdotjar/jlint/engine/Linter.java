@@ -33,9 +33,11 @@ import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.IdentityHashMap;
 import java.util.LinkedHashMap;
+import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
+import java.util.Set;
 import java.util.TreeMap;
 import java.util.TreeSet;
 import javax.tools.Diagnostic;
@@ -269,7 +271,7 @@ public final class Linter {
         keys.put(file, key);
         LintCache.Entry hit = cache.load(key, file);
         if (hit != null) {
-          outcomes.put(file, new FileRun.Outcome(hit.findings(), hit.suppressed()));
+          outcomes.put(file, new FileRun.Outcome(hit.findings(), hit.suppressed(), hit.notes()));
           cached++;
           continue;
         }
@@ -283,7 +285,7 @@ public final class Linter {
         for (Path file : batch) {
           FileRun.Outcome outcome = outcomes.get(file);
           if (outcome != null) {
-            cache.store(keys.get(file), outcome.findings(), outcome.suppressed());
+            cache.store(keys.get(file), outcome.findings(), outcome.suppressed(), outcome.notes());
           }
         }
       }
@@ -302,12 +304,14 @@ public final class Linter {
     List<Finding> all = new ArrayList<>();
     int suppressed = 0;
     int baselined = 0;
+    Set<String> ruleNotes = new LinkedHashSet<>();
     for (Path file : files) {
       FileRun.Outcome outcome = outcomes.get(file);
       if (outcome == null) {
         continue;
       }
       suppressed += outcome.suppressed();
+      ruleNotes.addAll(outcome.notes());
       String source = sources.get(file);
       LineIndex lines = source == null ? null : LineIndex.of(source);
       for (Finding finding : outcome.findings()) {
@@ -319,7 +323,9 @@ public final class Linter {
       }
     }
     all.sort(Finding.ORDER);
-    return new LintResult(all, files.size(), cached, suppressed, baselined, notes);
+    List<String> allNotes = new ArrayList<>(notes);
+    allNotes.addAll(ruleNotes);
+    return new LintResult(all, files.size(), cached, suppressed, baselined, allNotes);
   }
 
   private Baseline.@Nullable Matcher matcher(LintRequest request, Path base, List<String> notes) {
@@ -434,7 +440,7 @@ public final class Linter {
     List<Finding> all = new ArrayList<>(outcome.findings());
     all.addAll(extra);
     all.sort(Finding.ORDER);
-    return new FileRun.Outcome(all, outcome.suppressed());
+    return new FileRun.Outcome(all, outcome.suppressed(), outcome.notes());
   }
 
   private static boolean attribute(JavacTask task, List<String> notes) throws IOException {

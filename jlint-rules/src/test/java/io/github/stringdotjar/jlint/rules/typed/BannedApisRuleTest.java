@@ -6,6 +6,7 @@
 package io.github.stringdotjar.jlint.rules.typed;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import io.github.stringdotjar.jlint.api.Finding;
 import io.github.stringdotjar.jlint.rules.testing.RuleHarness;
@@ -226,6 +227,17 @@ class BannedApisRuleTest {
   void entriesOfUnknownTypesAreIgnored() {
     banning("com.example.Nope#method", "com.example.Gone", "", "java.util.List#nothing")
         .assertClean("class Test { Object run() { return new java.util.ArrayList<String>(); } }");
+  }
+
+  @Test
+  void unresolvableEntriesAreReportedOnceAsNotes() {
+    Map<String, String> files = Map.of("A.java", "class A {}", "B.java", "class B {}");
+    List<String> notes = banning("com.example.Nope#method", "java.util.List#nothing", "java.util.List#getFirst")
+        .notes(files);
+    assertEquals(2, notes.size(), notes.toString());
+    assertTrue(notes.get(0).contains("'com.example.Nope#method'"), notes.get(0));
+    assertTrue(notes.get(1).contains("'java.util.List#nothing'"), notes.get(1));
+    assertTrue(banning("java.util.List#getFirst", "java.util.Optional").notes(files).isEmpty());
   }
 
   @Test

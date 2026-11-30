@@ -34,12 +34,14 @@ import org.jspecify.annotations.Nullable;
  * names a type that merely inherits the method, and the receiver of the use is an instance of that type (so
  * {@code java.util.HashSet#stream} matches calls on a {@code HashSet} but not on other collections).
  *
- * <p>Entries that name a type the compiler cannot find are ignored, because there is nothing to match.
+ * <p>Entries that name a type the compiler cannot find, or a member that none of the type's members fits, are
+ * ignored, because there is nothing to match. {@link #unmatched()} lists them so the rule can tell the user.
  */
 final class ApiSet {
 
   private final List<Target> targets = new ArrayList<>();
   private final Set<String> names = new HashSet<>();
+  private final List<String> unmatched = new ArrayList<>();
   private final Elements elements;
   private final Types types;
 
@@ -48,10 +50,14 @@ final class ApiSet {
     this.types = types;
     for (String entry : entries) {
       Target target = resolve(entry.strip());
-      if (target != null) {
-        targets.add(target);
-        names.add(target.name);
+      if (target == null || target.members != null && target.members.isEmpty()) {
+        if (!entry.isBlank()) {
+          unmatched.add(entry.strip());
+        }
+        continue;
       }
+      targets.add(target);
+      names.add(target.name);
     }
   }
 
@@ -76,6 +82,10 @@ final class ApiSet {
       }
     }
     return null;
+  }
+
+  List<String> unmatched() {
+    return unmatched;
   }
 
   boolean isEmpty() {

@@ -86,6 +86,24 @@ class CacheTest {
   }
 
   @Test
+  void ruleNotesAreMergedAndSurviveTheCache() {
+    twoFiles();
+    Rule noting = Fx.rule(Fx.meta("noting", Tier.SYNTAX, Level.WARN), ctx -> {
+      ctx.note("Remark for the run.");
+      ctx.note("Remark for the run.");
+      ctx.note(" ");
+      return null;
+    });
+    RuleRegistry registry = Fx.registry(noting);
+    Linter linter = new Linter(registry, Fx.config(registry, dir.resolve("src"), ""), ProseSource.NONE);
+    LintResult first = linter.lint(request().build());
+    assertEquals(List.of("Remark for the run."), first.notes());
+    LintResult second = linter.lint(request().build());
+    assertEquals(2, second.filesCached());
+    assertEquals(List.of("Remark for the run."), second.notes());
+  }
+
+  @Test
   void changedFilesAreCheckedAgain() throws IOException {
     twoFiles();
     run("", request());

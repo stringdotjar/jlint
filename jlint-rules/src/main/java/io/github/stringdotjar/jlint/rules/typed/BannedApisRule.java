@@ -47,7 +47,8 @@ import org.jspecify.annotations.Nullable;
  *
  * <p>Reported are method calls, method references, constructor calls, field accesses, uses of a banned type and static
  * imports (at the import and at each use). Plain imports of a banned type are not reported, because every use is.
- * Entries that name a type the compiler cannot find are ignored.
+ * Entries that name a type or member the compiler cannot find are ignored, and the run reports a note that names
+ * each of them once, so a typo does not go unnoticed. The note is not a finding, so it never fails the run.
  *
  * <p>Different parts of a project often need different bans, for example Android code must avoid newer APIs. Do that
  * with configuration {@code overrides}, which apply a rule configuration to some paths only.
@@ -147,6 +148,10 @@ public final class BannedApisRule implements Rule {
       return null;
     }
     ApiSet set = new ApiSet(apis, ctx.elements().get(), ctx.types().get());
+    for (String entry : set.unmatched()) {
+      ctx.note("Rule '" + ID + "' ignores the entry '" + entry + "' of its apis option, because the compiler "
+          + "cannot resolve it. Check the spelling, and that the class path has the type.");
+    }
     return set.isEmpty() ? null : new Check(ctx, set, ctx.options().string("message"));
   }
 
