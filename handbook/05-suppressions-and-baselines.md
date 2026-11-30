@@ -1,0 +1,163 @@
+# 5. Suppressions and baselines
+
+Previous: [Fixing findings automatically](04-fixing.md) | Next: [Per-path overrides](06-overrides.md)
+
+No rule is right every single time, and no team can fix ten thousand old findings in one afternoon. jlint has a tool
+for each situation:
+
+- A **suppression** silences one finding in one place, with a written reason. Use it when the rule is wrong *here*.
+- A **baseline** remembers every finding a project already has, so only *new* ones fail the build. Use it when
+  adopting jlint (or a stricter rule) on an existing code base.
+
+## Suppressing one spot
+
+### With a comment
+
+Write `// jlint:ignore <rule-id> -- <reason>`:
+
+```java
+public static long withTax(long cents) {
+  // jlint:ignore need-braces -- a guard clause reads better on one line
+  if (cents <= 0) return 0;
+  return cents + tax(cents);
+}
+```
+
+Where you put the comment decides what it covers:
+
+- On a line of its own, it covers the **next line of code**.
+- At the end of a line of code, it covers **that line**:
+
+  ```java
+  long tax = (long) (cents * TAX), rounded = tax; // jlint:ignore one-var-per-declaration -- kept for a smaller diff
+  ```
+
+Name several rules with commas (`// jlint:ignore naming, need-braces -- ...`), or `all` for every rule. Only `//`
+comments count; a `/* */` comment is never a suppression.
+
+**The reason is required.** It is the note your future self and your reviewers will read when they wonder why the
+rule was silenced. A suppression without one still works, but jlint warns about it:
+
+```text
+src/main/java/com/example/shop/Prices.java:34:3: warn [jlint/suppression] A jlint:ignore comment needs a reason: write '// jlint:ignore need-braces -- <why>'.
+```
+
+### With an annotation
+
+To silence a rule for a whole class, method, field or variable, use the standard `@SuppressWarnings` annotation with
+a `jlint:` prefix:
+
+```java
+@SuppressWarnings("jlint:naming")
+static int Legacy_Total() {
+  return 0;
+}
+
+@SuppressWarnings({"jlint:all", "unchecked"})
+class GeneratedPrices {}
+```
+
+Strings without the `jlint:` prefix, like `"unchecked"`, are left to the compiler as usual. The annotation form
+needs no reason, because it is a normal Java annotation that reviewers already know how to read.
+
+### Suppressions that suppress nothing
+
+Code changes. A suppression that was needed last year may hide nothing today, and then it is just noise that makes
+readers wonder what is wrong with the line. jlint reports those:
+
+```text
+src/main/java/com/example/shop/Prices.java:29:3: warn [jlint/unused-suppression] The suppression of 'upper-ell' did not match any finding; remove it.
+```
+
+Delete the comment (or the annotation entry) and the warning goes away. A suppression for a rule that did not run on
+the file, for example because it is turned off there, is never reported as unused.
+
+Parse errors and the other findings of jlint's own `jlint/...` rules cannot be suppressed.
+
+## Baselines: adopting jlint on an existing code base
+
+Imagine turning on jlint in a five-year-old project and getting 4,000 findings. Fixing them all first would block
+everyone for weeks, and turning rules off would let new problems in. A baseline is the middle path. It works like
+*grandfathering* in a new building code: existing houses don't have to be rebuilt the day the rule passes, but every
+new house must follow it, and an old house that gets renovated must be brought up to the code.
+
+### 1. Name the baseline file in `jlint.yml`
+
+```yaml
+extends:
+  - jlint:recommended
+
+baseline: jlint-baseline.yml
+```
+
+This line is what tells both the Gradle plugin and the command-line tool to *use* the baseline. The path is relative
+to `jlint.yml`.
+
+### 2. Record the current findings
+
+```sh
+jlint baseline           # command line
+./gradlew jlintBaseline  # Gradle: records every source set into the one file
+```
+
+Both write the file named in `jlint.yml`. The result is a readable YAML file:
+
+```text
+version: 1
+entries:
+  - file: "src/main/java/com/example/shop/Cart.java"
+    rule: "missing-javadoc"
+    message: "Missing documentation comment for public method 'add'."
+    hash: "64c5432b1917cd32"
+```
+
+Commit it next to `jlint.yml`.
+
+### 3. Lint as usual
+
+From now on, `jlint check` and `./gradlew jlintCheck` hide every finding that is in the baseline and report only the
+new ones. A clean run simply says `No problems found.`
+
+### In a multi-project Gradle build
+
+Each subproject records its own findings, so in a build with several subprojects give each one its own baseline file
+instead of naming one in the shared `jlint.yml`. Otherwise every subproject's `jlintBaseline` writes the same file
+and only the last one's entries survive. Set the file in the `jlint { }` block of each subproject (or in a convention
+plugin that all of them apply):
+
+```kotlin
+jlint {
+  baseline = layout.projectDirectory.file("jlint-baseline.yml")
+}
+```
+
+`./gradlew jlintBaseline` then writes `server/jlint-baseline.yml`, `legacy-client/jlint-baseline.yml` and so on, and
+each subproject's lint tasks read their own file.
+
+### How findings are matched
+
+Each entry stores the file, the rule, the message and a hash of the offending line, but *not* the line number. So
+adding code above an old finding, or re-indenting its line, keeps it matched. Changing the line itself makes the
+finding count as new: you touched that code, so you get to clean it up. That is the renovation part of the building
+code.
+
+### Shrinking the baseline over time
+
+A baseline is a to-do list, not a permanent excuse. To shrink it:
+
+1. See everything, including the baselined findings:
+
+   ```sh
+   jlint check --no-baseline
+   ```
+
+2. Fix a batch, for example one rule or one package at a time. `jlint fix` handles the fixable ones in seconds.
+3. Record the baseline again (`jlint baseline` or `./gradlew jlintBaseline`), so the fixed entries disappear.
+4. Commit the smaller file. Its size in the diff is a nice measure of progress.
+
+Record the baseline again *only* after fixing things, never to make a failing build pass: re-recording also accepts
+any new findings that slipped in.
+
+---
+
+Previous: [Fixing findings automatically](04-fixing.md) | Next: [Per-path overrides](06-overrides.md)
