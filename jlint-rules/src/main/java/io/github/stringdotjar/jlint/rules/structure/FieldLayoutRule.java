@@ -51,6 +51,13 @@ import org.jspecify.annotations.Nullable;
  *   <li>{@code final}: final fields come before non-final ones (not part of the default).
  * </ol>
  *
+ * <p>The options {@code static-sort-by} and {@code instance-sort-by} let the static group and the instance group use
+ * different keys. They take the same keys as {@code sort-by} except {@code static}, and they only apply when
+ * {@code sort-by} contains {@code static}, because that key is what splits the fields into the two groups. When one
+ * is not set (or is empty) it falls back to {@code sort-by} without {@code static}, so existing configurations behave
+ * exactly as before. For example, {@code static-sort-by: [access, tier]} with {@code instance-sort-by: [tier, access]}
+ * orders static fields by access and then by tier, and instance fields by tier and then by access.
+ *
  * <p>Fields that compare equal keep their source order. Enum constants and record components are not fields the
  * author can move, so they are ignored.
  *
@@ -88,7 +95,8 @@ public final class FieldLayoutRule implements Rule {
           tier are ordered by access (public, protected, package-private, private). Fields with an equal key keep \
           their source order. The rule is opinionated, so the presets leave it off. It reports the first field that \
           is out of place and offers a fix that reorders the fields together with their comments, unless a field's \
-          initializer uses a field that would move behind it or an initializer block sits between the fields.""")
+          initializer uses a field that would move behind it or an initializer block sits between the fields. The \
+          options static-sort-by and instance-sort-by give the static and instance groups their own key order.""")
       .option(OptionSpec.stringList("tiers", DEFAULT_TIERS, """
           The memory tiers from first to last. Each entry is one tier, written as a comma separated list of \
           primitive type names; the word "reference" stands for every non-primitive type, arrays included. Types \
@@ -99,6 +107,12 @@ public final class FieldLayoutRule implements Rule {
       .option(OptionSpec.stringList("sort-by", DEFAULT_SORT, """
           The parts of the sort key from most to least important: static (static fields first), tier, access and \
           final (final fields first). Parts that are not listed are ignored."""))
+      .option(OptionSpec.stringList("static-sort-by", List.of(), """
+          The sort key parts used inside the group of static fields, from most to least important: tier, access \
+          and final. When empty, the parts of sort-by are used. Needs static in sort-by."""))
+      .option(OptionSpec.stringList("instance-sort-by", List.of(), """
+          The sort key parts used inside the group of instance fields, from most to least important: tier, access \
+          and final. When empty, the parts of sort-by are used. Needs static in sort-by."""))
       .example(CodeExample.good("""
           class Particle {
 
@@ -125,6 +139,15 @@ public final class FieldLayoutRule implements Rule {
             static final int LIMIT = 10;
           }
           """, "Static fields come before instance fields."))
+      .example(CodeExample.bad("""
+          class Particle {
+
+            public static byte mode;
+            private static int count;
+          }
+          """, "By default static fields are ordered by tier first, so the int field comes first. With "
+          + "static-sort-by set to access and tier, this order is accepted, while instance-sort-by set to tier "
+          + "and access keeps instance fields grouped by tier first."))
       .build();
 
   /** Creates the rule. */
@@ -167,17 +190,41 @@ public final class FieldLayoutRule implements Rule {
       }
     }
     List<String> sortBy = ctx.options().stringList("sort-by");
-    Set<String> seen = new HashSet<>();
-    for (String key : sortBy) {
-      if (!SORT_KEYS.contains(key)) {
-        throw new IllegalArgumentException("Option 'sort-by' of rule '" + ID + "' lists '" + key
-            + "'. Use static, tier, access or final.");
+    validateKeys("sort-by", sortBy, true);
+    List<String> staticKeys = ctx.options().stringList("static-sort-by");
+    List<String> instanceKeys = ctx.options().stringList("instance-sort-by");
+    validateKeys("static-sort-by", staticKeys, false);
+    validateKeys("instance-sort-by", instanceKeys, false);
+    if (!sortBy.contains("static")) {
+      if (!staticKeys.isEmpty()) {
+        throw new IllegalArgumentException("Option 'static-sort-by' of rule '" + ID
+            + "' needs 'static' in option 'sort-by'.");
       }
-      if (!seen.add(key)) {
-        throw new IllegalArgumentException("Option 'sort-by' of rule '" + ID + "' lists '" + key + "' twice.");
+      if (!instanceKeys.isEmpty()) {
+        throw new IllegalArgumentException("Option 'instance-sort-by' of rule '" + ID
+            + "' needs 'static' in option 'sort-by'.");
       }
     }
-    return new Check(ctx, new Chunks(ctx), tiers, tierOption.size(), access, accessOption.size(), sortBy);
+    List<String> derived = sortBy.stream().filter(key -> !key.equals("static")).toList();
+    return new Check(ctx, new Chunks(ctx), tiers, tierOption.size(), access, accessOption.size(), sortBy,
+        staticKeys.isEmpty() ? derived : staticKeys, instanceKeys.isEmpty() ? derived : instanceKeys);
+  }
+
+  private static void validateKeys(String option, List<String> keys, boolean allowStatic) {
+    Set<String> seen = new HashSet<>();
+    for (String key : keys) {
+      if (!SORT_KEYS.contains(key)) {
+        throw new IllegalArgumentException("Option '" + option + "' of rule '" + ID + "' lists '" + key
+            + "'. Use " + (allowStatic ? "static, " : "") + "tier, access or final.");
+      }
+      if (!allowStatic && key.equals("static")) {
+        throw new IllegalArgumentException("Option '" + option + "' of rule '" + ID
+            + "' cannot list 'static'. Put it in option 'sort-by' instead.");
+      }
+      if (!seen.add(key)) {
+        throw new IllegalArgumentException("Option '" + option + "' of rule '" + ID + "' lists '" + key + "' twice.");
+      }
+    }
   }
 
   private static final class Check implements FileCheck {
@@ -187,11 +234,13 @@ public final class FieldLayoutRule implements Rule {
     private final Map<String, Integer> tiers;
     private final Map<String, Integer> access;
     private final List<String> sortBy;
+    private final List<String> staticKeys;
+    private final List<String> instanceKeys;
     private final int tierCount;
     private final int accessCount;
 
     Check(RuleContext ctx, Chunks chunks, Map<String, Integer> tiers, int tierCount, Map<String, Integer> access,
-        int accessCount, List<String> sortBy) {
+        int accessCount, List<String> sortBy, List<String> staticKeys, List<String> instanceKeys) {
       this.ctx = ctx;
       this.chunks = chunks;
       this.tiers = tiers;
@@ -199,6 +248,8 @@ public final class FieldLayoutRule implements Rule {
       this.access = access;
       this.accessCount = accessCount;
       this.sortBy = sortBy;
+      this.staticKeys = staticKeys;
+      this.instanceKeys = instanceKeys;
     }
 
     @Override
@@ -295,17 +346,37 @@ public final class FieldLayoutRule implements Rule {
 
     int compare(Unit a, Unit b) {
       for (String key : sortBy) {
-        int result = switch (key) {
-          case "static" -> Boolean.compare(!a.isStatic, !b.isStatic);
-          case "final" -> Boolean.compare(!a.isFinal, !b.isFinal);
-          case "tier" -> Integer.compare(a.tier, b.tier);
-          default -> Integer.compare(a.access, b.access);
-        };
+        if (key.equals("static")) {
+          int result = Boolean.compare(!a.isStatic, !b.isStatic);
+          if (result != 0) {
+            return result;
+          }
+          return compareKeys(a.isStatic ? staticKeys : instanceKeys, a, b);
+        }
+        int result = compareKey(key, a, b);
         if (result != 0) {
           return result;
         }
       }
       return 0;
+    }
+
+    private int compareKeys(List<String> keys, Unit a, Unit b) {
+      for (String key : keys) {
+        int result = compareKey(key, a, b);
+        if (result != 0) {
+          return result;
+        }
+      }
+      return 0;
+    }
+
+    private int compareKey(String key, Unit a, Unit b) {
+      return switch (key) {
+        case "final" -> Boolean.compare(!a.isFinal, !b.isFinal);
+        case "tier" -> Integer.compare(a.tier, b.tier);
+        default -> Integer.compare(a.access, b.access);
+      };
     }
 
     int tierOf(VariableTree variable) {

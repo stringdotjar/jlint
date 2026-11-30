@@ -232,6 +232,109 @@ class FieldLayoutRuleTest {
     tiers.assertClean("class A { boolean a; int b; long c; String s; double d; }");
   }
 
+  private static final String SPLIT = """
+      class A {
+        public static final long A = 1L;
+        public static final int B = 2;
+        public static String c = "x";
+        public static char d = 'v';
+        protected static double e = 1.0;
+        static final double F = 1.0;
+        static final float G = 9.8f;
+        private static Object h = new Object();
+        private static byte i = 1;
+
+        public final long j;
+        private double k;
+        public int l;
+        protected float m;
+        private String n;
+        public short o;
+        private char p;
+        public boolean q;
+        private byte r;
+      }
+      """;
+
+  private static final Map<String, Object> SPLIT_OPTIONS =
+      Map.of("static-sort-by", List.of("access", "tier"), "instance-sort-by", List.of("tier", "access"));
+
+  @Test
+  void staticAndInstanceGroupsUseTheirOwnKeys() {
+    RuleHarness split = harness.options(SPLIT_OPTIONS);
+    split.assertClean(SPLIT);
+    assertEquals(1, harness.lint(SPLIT).size());
+  }
+
+  @Test
+  void splitOrderIsFixedToTheExample() {
+    RuleHarness split = harness.options(SPLIT_OPTIONS);
+    String misordered = """
+        class A {
+          private static byte i = 1;
+          public static char d = 'v';
+          static final float G = 9.8f;
+          public static final int B = 2;
+          private static Object h = new Object();
+          public static String c = "x";
+          protected static double e = 1.0;
+          public static final long A = 1L;
+          static final double F = 1.0;
+
+          private byte r;
+          public short o;
+          private char p;
+          protected float m;
+          public boolean q;
+          private String n;
+          public int l;
+          private double k;
+          public final long j;
+        }
+        """;
+    assertEquals(1, split.lint(misordered).size());
+    assertEquals(SPLIT, split.fix(misordered));
+  }
+
+  @Test
+  void groupKeysOnlyOverrideTheirOwnGroup() {
+    RuleHarness onlyStatic = harness.options(Map.of("static-sort-by", List.of("access", "tier")));
+    onlyStatic.assertClean("class A { public static byte a; private static int b; private long d; int c; }");
+    onlyStatic.assertFindings("""
+        class A {
+          int c;
+          private long d; // expect: field-layout
+        }
+        """);
+    RuleHarness onlyInstance = harness.options(Map.of("instance-sort-by", List.of("access", "tier")));
+    onlyInstance.assertClean("class A { private static long a; static int b; public byte c; private long d; }");
+  }
+
+  @Test
+  void keysBeforeStaticApplyToBothGroups() {
+    RuleHarness tierFirst = harness.options(Map.of("sort-by", List.of("tier", "static"),
+        "static-sort-by", List.of("access")));
+    tierFirst.assertClean("class A { static long a; long b; private static int c; int d; }");
+    tierFirst.assertFindings("""
+        class A {
+          int a;
+          static int b; // expect: field-layout
+        }
+        """);
+  }
+
+  @Test
+  void invalidGroupOptionsFail() {
+    assertEquals(1, crashes(harness.options(Map.of("static-sort-by", List.of("static"))).lint("class A {}")));
+    assertEquals(1, crashes(harness.options(Map.of("instance-sort-by", List.of("static"))).lint("class A {}")));
+    assertEquals(1, crashes(harness.options(Map.of("static-sort-by", List.of("size"))).lint("class A {}")));
+    assertEquals(1, crashes(harness.options(Map.of("instance-sort-by", List.of("tier", "tier"))).lint("class A {}")));
+    Map<String, Object> noStatic = Map.of("sort-by", List.of("tier"), "static-sort-by", List.of("access"));
+    assertEquals(1, crashes(harness.options(noStatic).lint("class A {}")));
+    noStatic = Map.of("sort-by", List.of("tier"), "instance-sort-by", List.of("access"));
+    assertEquals(1, crashes(harness.options(noStatic).lint("class A {}")));
+  }
+
   @Test
   void invalidOptionsFail() {
     assertEquals(1, crashes(harness.options(Map.of("tiers", List.of("long", "string"))).lint("class A {}")));
