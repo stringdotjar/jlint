@@ -8,4 +8,5 @@ dependencies {
   api(project(":jlint-api"))
   api(project(":jlint-config"))
   implementation(project(":jlint-doc"))
+  implementation(libs.snakeyaml.engine)
 }
