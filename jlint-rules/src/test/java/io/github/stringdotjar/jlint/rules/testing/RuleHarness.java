@@ -306,7 +306,8 @@ public final class RuleHarness {
     Map<String, Object> entry = new LinkedHashMap<>();
     entry.put("level", "warn");
     entry.putAll(options);
-    Map<String, Object> yaml = Map.of("java", release, "rules", Map.of(rule.meta().id(), entry));
+    Map<String, Object> yaml =
+        Map.of("extends", List.of(), "java", release, "rules", Map.of(rule.meta().id(), entry));
     JlintConfig config;
     try {
       config = new ConfigLoader(registry).parse(Json.write(yaml), dir, "harness.yml");
