@@ -20,3 +20,15 @@ rules:
   method-parens: info
   doc-style: off
   banned-phrases: off
+# Structure and performance rules. The opinionated ones (field-layout, member-order, overload-order) and the ones that
+# need a project decision (copyright-header needs a template, the hot-path rules need to know what is hot, and
+# no-reflection depends on the platform) stay off.
+  field-layout: off
+  member-order: off
+  overload-order: off
+  no-star-imports: warn
+  no-inline-fqn: info
+  copyright-header: off
+  hot-path-allocation: off
+  iterator-in-hot-path: off
+  no-reflection: off

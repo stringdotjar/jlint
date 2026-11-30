@@ -1,2 +1,4 @@
 io.github.stringdotjar.jlint.rules.code.CodeRuleProvider
 io.github.stringdotjar.jlint.rules.docs.DocRuleProvider
+io.github.stringdotjar.jlint.rules.structure.StructureRuleProvider
+io.github.stringdotjar.jlint.rules.performance.PerformanceRuleProvider

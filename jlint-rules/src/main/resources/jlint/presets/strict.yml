@@ -20,3 +20,14 @@ rules:
   method-parens: warn
   doc-style: off
   banned-phrases: off
+# Structure and performance rules: star imports and inline qualified names fail the build. The rest stay off until a
+# project configures them.
+  field-layout: off
+  member-order: off
+  overload-order: off
+  no-star-imports: error
+  no-inline-fqn: error
+  copyright-header: off
+  hot-path-allocation: off
+  iterator-in-hot-path: off
+  no-reflection: off
