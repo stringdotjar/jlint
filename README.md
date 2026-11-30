@@ -34,6 +34,19 @@ plugins {
 }
 ```
 
+Until the plugin is available on the Gradle Plugin Portal, add Maven Central to the plugin repositories in
+`settings.gradle.kts`:
+
+```kotlin
+// settings.gradle.kts
+pluginManagement {
+  repositories {
+    mavenCentral()
+    gradlePluginPortal()
+  }
+}
+```
+
 Add a `jlint.yml` next to it (in the root project, or in the project itself):
 
 ```yaml
@@ -141,7 +154,8 @@ and 60% of branches, builds the Javadoc with every lint check turned on, checks 
 jlint's own sources with jlint (`./gradlew jlintSelf`). After changing rule metadata, run `./gradlew generateDocs`
 and commit the updated `docs/`. The command-line zip is built by `./gradlew :jlint-cli:cliZip`.
 
-Contributors should read [AGENTS.md](AGENTS.md), which holds the code style and project rules.
+Contributors should read [AGENTS.md](AGENTS.md), which holds the code style and project rules. Maintainers find the
+release steps in [RELEASING.md](RELEASING.md), and the history of changes in [CHANGELOG.md](CHANGELOG.md).
 
 ## License
 
