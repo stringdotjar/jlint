@@ -1,0 +1,38 @@
+# Changelog
+
+All notable changes to jlint are recorded here. The format follows
+[Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and the project uses
+[Semantic Versioning](https://semver.org/).
+
+## 1.0.0
+
+The first stable release.
+
+### Added
+
+- **Gradle plugin** `io.github.stringdotjar.jlint`. It adds `jlint<SourceSet>`, `jlintFix<SourceSet>` and
+  `jlintBaseline<SourceSet>` tasks for each source set, plus `jlintCheck`, `jlintFix` and `jlintBaseline`, and hooks
+  `jlintCheck` into `check`. The linter runs in a forked worker on the project's Java toolchain.
+- **Command-line tool** `jlint` with the commands `check`, `fix`, `baseline`, `init`, `explain`, `rules` and `schema`, shipped as
+  a single runnable jar (`jlint-cli-1.0.0-all.jar`) and as a zip with `bin/jlint` and `bin/jlint.bat` wrappers.
+  Exit status is `0` for a clean run, `1` for errors and `2` for bad usage or an invalid configuration.
+- **YAML configuration** in one `jlint.yml`: the `jlint:recommended` and `jlint:strict` presets, `extends`, per-rule
+  levels and options, per-path `overrides`, `exclude` patterns, and a generated JSON Schema so editors complete rule
+  ids and options.
+- **46 built-in rules** in six categories: Style (11), Structure (6), Correctness (6), Performance (3),
+  Documentation (13) and Grammar (7). 17 of them offer safe automatic fixes. Every rule has a generated reference
+  page with its options, defaults and examples in `docs/rules/`.
+- **Typed tier.** Five rules (such as `deprecated-usage` and `banned-apis`) resolve symbols and types. They run only
+  when typed analysis is turned on and are skipped otherwise.
+- **Grammar and spelling checks** for comments and documentation: lightweight rules in `jlint-grammar`
+  (`spelling`, `article-agreement`, `repeated-word`, `sentence-case`, and more) and an optional `languagetool` rule
+  backed by LanguageTool (`jlint-languagetool`).
+- **Markdown Javadoc support.** `///` documentation comments are parsed next to classic Javadoc, so documentation
+  rules work on both styles.
+- **Suppressions** with a required reason, and rules that report unknown or unused suppressions.
+- **Baselines** (`jlint baseline`, `jlintBaseline`) so a large code base can adopt jlint without fixing every
+  existing finding first.
+- **Safe fixes** with `jlint fix` and `./gradlew jlintFix`, including a `--dry-run` that prints a diff.
+- **Incremental cache** that skips files that did not change.
+- **Reports** as console text, JSON, SARIF 2.1.0 and GitHub Actions annotations.
+- **Extension point** for third-party rule sets through the `RuleProvider` service interface.
