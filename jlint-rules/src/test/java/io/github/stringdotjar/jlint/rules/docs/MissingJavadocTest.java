@@ -277,4 +277,50 @@ class MissingJavadocTest {
     var findings = HARNESS.lint(source);
     assertEquals("Point", RuleHarness.covered(source, findings.getFirst()));
   }
+
+  @Test
+  void implicitConstructorsAreNotReportedInTypedMode() {
+    HARNESS.file("Point.java").typed(true).assertFindings("""
+        public class Point { // expect: missing-javadoc "class 'Point'"
+          public int x; // expect: missing-javadoc "field 'x'"
+        }
+        """);
+    HARNESS.file("Pair.java").typed(true).assertFindings("""
+        /** A record. */
+        public record Pair(int a, int b) {
+          public static Pair of() { // expect: missing-javadoc "method 'of'"
+            return new Pair(0, 0);
+          }
+        }
+        """);
+  }
+
+  @Test
+  void writtenConstructorsAreStillReportedInTypedMode() {
+    HARNESS.file("Point.java").typed(true).assertFindings("""
+        /** A point. */
+        public class Point {
+          public Point() {} // expect: missing-javadoc "constructor 'Point'"
+        }
+        """);
+    HARNESS.file("Pair.java").typed(true).assertFindings("""
+        /** A record. */
+        public record Pair(int a, int b) {
+          public Pair { // expect: missing-javadoc "constructor 'Pair'"
+            a = Math.abs(a);
+          }
+        }
+        """);
+  }
+
+  @Test
+  void implicitConstructorsAreNotReportedInSyntaxMode() {
+    HARNESS.assertFindings("""
+        /** A point. */
+        public class Point {
+          /** The x. */
+          public int x;
+        }
+        """);
+  }
 }

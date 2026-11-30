@@ -6,12 +6,15 @@
 package io.github.stringdotjar.jlint.api;
 
 import com.sun.source.tree.CompilationUnitTree;
+import com.sun.source.tree.MethodTree;
 import com.sun.source.tree.Tree;
 import com.sun.source.util.DocTrees;
 import com.sun.source.util.SourcePositions;
+import com.sun.source.util.TreePath;
 import java.nio.file.Path;
 import java.util.List;
 import java.util.Optional;
+import javax.lang.model.element.Element;
 import javax.lang.model.util.Elements;
 import javax.lang.model.util.Types;
 import org.jspecify.annotations.Nullable;
@@ -235,5 +238,58 @@ public interface RuleContext {
       throw new IllegalArgumentException("Tree node " + tree.getKind() + " has no end position.");
     }
     return (int) position;
+  }
+
+  /**
+   * Tells whether javac made up a tree node that the author never wrote.
+   *
+   * <p>Once the sources are attributed, javac inserts members into the tree: the default constructor of a class
+   * without constructors, and the canonical constructor of a record that does not declare one. They are real
+   * declarations for the compiler but not for a style rule, so a rule that looks at members (documentation, order,
+   * naming and so on) should skip them. A node counts as generated when it has no source position, when it is a
+   * method that does not end with a closing brace or a semicolon in the source (javac gives a generated constructor
+   * the position of the class name), or when the element of a constructor reports an origin other than explicit.
+   *
+   * <pre>{@code
+   * if (ctx.isGenerated(member)) {
+   *   continue;
+   * }
+   * }</pre>
+   *
+   * @param tree a node of {@link #compilationUnit()}
+   * @return {@code true} if the node was not written in the source
+   */
+  default boolean isGenerated(Tree tree) {
+    long start = positions().getStartPosition(compilationUnit(), tree);
+    long end = positions().getEndPosition(compilationUnit(), tree);
+    if (start < 0 || end < 0) {
+      return true;
+    }
+    if (!(tree instanceof MethodTree method)) {
+      return false;
+    }
+    String source = source();
+    if (end > source.length() || end <= start) {
+      return true;
+    }
+    char last = source.charAt((int) end - 1);
+    if (last != '}' && last != ';') {
+      return true;
+    }
+    if (!method.getName().contentEquals("<init>") || !typed()) {
+      return false;
+    }
+    Optional<DocTrees> trees = trees();
+    Optional<Elements> elements = elements();
+    if (trees.isEmpty() || elements.isEmpty()) {
+      return false;
+    }
+    TreePath path = TreePath.getPath(compilationUnit(), tree);
+    Element element = path == null ? null : trees.get().getElement(path);
+    if (element == null) {
+      return false;
+    }
+    Elements.Origin origin = elements.get().getOrigin(element);
+    return origin == Elements.Origin.MANDATED || origin == Elements.Origin.SYNTHETIC;
   }
 }

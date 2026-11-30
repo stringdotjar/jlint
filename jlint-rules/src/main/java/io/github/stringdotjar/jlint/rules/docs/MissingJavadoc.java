@@ -111,6 +111,9 @@ final class MissingJavadoc implements Rule {
             name = method.getName().toString();
             kind = name.equals("<init>") ? "constructors" : "methods";
             shown = name.equals("<init>") ? "constructor" : "method";
+            if (context.isGenerated(method)) {
+              return;
+            }
             if (skipOverrides && Decls.hasAnnotation(method.getModifiers(), "Override")
                 || skipAccessors && Decls.simpleAccessor(method)) {
               return;

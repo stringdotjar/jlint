@@ -8,11 +8,15 @@ package io.github.stringdotjar.jlint.rules.testing;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.fail;
 
+import io.github.stringdotjar.jlint.api.Category;
 import io.github.stringdotjar.jlint.api.CodeExample;
+import io.github.stringdotjar.jlint.api.FileCheck;
 import io.github.stringdotjar.jlint.api.Finding;
+import io.github.stringdotjar.jlint.api.Level;
 import io.github.stringdotjar.jlint.api.Json;
 import io.github.stringdotjar.jlint.api.OptionProblem;
 import io.github.stringdotjar.jlint.api.Rule;
+import io.github.stringdotjar.jlint.api.RuleContext;
 import io.github.stringdotjar.jlint.api.RuleMeta;
 import io.github.stringdotjar.jlint.api.RuleProvider;
 import io.github.stringdotjar.jlint.api.RuleOptions;
@@ -82,12 +86,14 @@ public final class RuleHarness {
   private final Map<String, Object> options;
   private final String path;
   private final int release;
+  private final boolean typed;
 
-  private RuleHarness(Rule rule, Map<String, Object> options, String path, int release) {
+  private RuleHarness(Rule rule, Map<String, Object> options, String path, int release, boolean typed) {
     this.rule = rule;
     this.options = options;
     this.path = path;
     this.release = release;
+    this.typed = typed;
   }
 
   /**
@@ -97,7 +103,7 @@ public final class RuleHarness {
    * @return a new harness
    */
   public static RuleHarness of(Rule rule) {
-    return new RuleHarness(rule, Map.of(), "Test.java", 25);
+    return new RuleHarness(rule, Map.of(), "Test.java", 25, rule.meta().tier() == Tier.TYPED);
   }
 
   /**
@@ -208,7 +214,7 @@ public final class RuleHarness {
    * @return a changed copy of this harness
    */
   public RuleHarness options(Map<String, Object> values) {
-    return new RuleHarness(rule, new LinkedHashMap<>(values), path, release);
+    return new RuleHarness(rule, new LinkedHashMap<>(values), path, release, typed);
   }
 
   /**
@@ -218,7 +224,7 @@ public final class RuleHarness {
    * @return a changed copy of this harness
    */
   public RuleHarness file(String relativePath) {
-    return new RuleHarness(rule, options, relativePath, release);
+    return new RuleHarness(rule, options, relativePath, release, typed);
   }
 
   /**
@@ -228,7 +234,20 @@ public final class RuleHarness {
    * @return a changed copy of this harness
    */
   public RuleHarness release(int javaRelease) {
-    return new RuleHarness(rule, options, path, javaRelease);
+    return new RuleHarness(rule, options, path, javaRelease, typed);
+  }
+
+  /**
+   * Returns a harness that turns typed analysis on or off, whatever the tier of the rule.
+   *
+   * <p>Use {@code typed(true)} to run a syntax rule on attributed trees, where javac inserts the members it
+   * generates, such as default constructors.
+   *
+   * @param on {@code true} to attribute the sources before the rule runs
+   * @return a changed copy of this harness
+   */
+  public RuleHarness typed(boolean on) {
+    return new RuleHarness(rule, options, path, release, on);
   }
 
   /**
@@ -413,7 +432,7 @@ public final class RuleHarness {
 
       @Override
       public List<Rule> rules() {
-        return List.of(rule);
+        return typed && rule.meta().tier() != Tier.TYPED ? List.of(rule, new TypedProbe()) : List.of(rule);
       }
     }));
     Map<String, Object> entry = new LinkedHashMap<>();
@@ -424,6 +443,9 @@ public final class RuleHarness {
       rules.put(id, EngineRules.defaultLevel(id).id());
     }
     rules.put(rule.meta().id(), entry);
+    if (typed && rule.meta().tier() != Tier.TYPED) {
+      rules.put(TypedProbe.ID, "warn");
+    }
     Map<String, Object> yaml = Map.of("extends", List.of(), "java", release, "rules", rules);
     JlintConfig config;
     try {
@@ -435,7 +457,7 @@ public final class RuleHarness {
   }
 
   private LintRequest request(Path dir, List<Path> files) {
-    return LintRequest.builder().baseDirectory(dir).files(files).typed(rule.meta().tier() == Tier.TYPED).build();
+    return LintRequest.builder().baseDirectory(dir).files(files).typed(typed).build();
   }
 
   private static Path write(Path dir, String relativePath, String source) {
@@ -485,6 +507,29 @@ public final class RuleHarness {
           + finding.message());
     }
     return parts.toString();
+  }
+
+  private static final class TypedProbe implements Rule {
+
+    static final String ID = "harness/typed-probe";
+
+    private static final RuleMeta META = RuleMeta.builder(ID)
+        .category(Category.STYLE)
+        .tier(Tier.TYPED)
+        .level(Level.WARN)
+        .summary("Does nothing; it only makes the engine attribute the sources.")
+        .description("A typed rule that never reports, so a syntax rule can be tested on attributed trees.")
+        .build();
+
+    @Override
+    public RuleMeta meta() {
+      return META;
+    }
+
+    @Override
+    public @Nullable FileCheck start(RuleContext ctx) {
+      return null;
+    }
   }
 
   private record Expectation(String path, int line, String id, @Nullable String text) {}
