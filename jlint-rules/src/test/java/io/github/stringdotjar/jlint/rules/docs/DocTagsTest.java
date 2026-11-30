@@ -6,6 +6,7 @@
 package io.github.stringdotjar.jlint.rules.docs;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertThrows;
 
 import io.github.stringdotjar.jlint.api.Finding;
 import io.github.stringdotjar.jlint.rules.testing.RuleHarness;
@@ -15,7 +16,9 @@ import org.junit.jupiter.api.Test;
 
 class DocTagsTest {
 
-  private static final RuleHarness HARNESS = RuleHarness.of(new DocTags());
+  private static final RuleHarness DEFAULTS = RuleHarness.of(new DocTags());
+
+  private static final RuleHarness HARNESS = DEFAULTS.options(Map.of("scope", "private"));
 
   @Test
   void examplesHold() {
@@ -107,15 +110,15 @@ class DocTagsTest {
           }
         }
         """;
-    HARNESS.options(Map.of("require-return", false, "require-throws", false)).assertFindings("""
+    HARNESS.options(Map.of("scope", "private", "require-return", false, "require-throws", false)).assertFindings("""
         /**
          * Box.
          */
         class Box<T> { // expect: doc-tags "type parameter '<T>'"
         }
         """);
-    HARNESS.options(Map.of("require-return", false, "require-throws", false)).assertClean(source);
-    HARNESS.options(Map.of("require-type-params", false)).assertClean("""
+    HARNESS.options(Map.of("scope", "private", "require-return", false, "require-throws", false)).assertClean(source);
+    HARNESS.options(Map.of("scope", "private", "require-type-params", false)).assertClean("""
         /** Box. */
         class Box<T> {}
         """);
@@ -232,5 +235,134 @@ class DocTagsTest {
           int value();
         }
         """);
+  }
+
+  @Test
+  void onlyVisibleDeclarationsAreCheckedByDefault() {
+    DEFAULTS.assertFindings("""
+        public class A {
+          /** Adds. */
+          public int add(int a) { // expect: doc-tags "parameter 'a'" // expect: doc-tags "return"
+            return a;
+          }
+
+          /** Protected. */
+          protected int sub(int a) {
+            return a;
+          }
+
+          /** Package. */
+          int mul(int a) {
+            return a;
+          }
+
+          /** Private. */
+          private int div(int a) {
+            return a;
+          }
+
+          /** Nested. */
+          private static class Hidden {
+            /** Hidden. */
+            public int add(int a) {
+              return a;
+            }
+          }
+        }
+        """);
+  }
+
+  @Test
+  void scopeWidensTheCheckedDeclarations() {
+    DEFAULTS.options(Map.of("scope", "protected")).assertFindings("""
+        public class A {
+          /** Protected. */
+          protected void sub(int a) {} // expect: doc-tags "parameter 'a'"
+
+          /** Package. */
+          void mul(int a) {}
+        }
+        """);
+    DEFAULTS.options(Map.of("scope", "package")).assertFindings("""
+        public class A {
+          /** Protected. */
+          protected void sub(int a) {} // expect: doc-tags "parameter 'a'"
+
+          /** Package. */
+          void mul(int a) {} // expect: doc-tags "parameter 'a'"
+
+          /** Private. */
+          private void div(int a) {}
+        }
+        """);
+  }
+
+  @Test
+  void annotatedOverridesAreSkippedByDefault() {
+    DEFAULTS.assertClean("""
+        public class A {
+          /** Compares. */
+          @Override
+          public boolean equals(Object other) {
+            return false;
+          }
+        }
+        """);
+    DEFAULTS.options(Map.of("skip-overrides", false)).assertFindings("""
+        public class A {
+          /** Compares. */
+          @Override
+          public boolean equals(Object other) { // expect: doc-tags "'other'" // expect: doc-tags "return"
+            return false;
+          }
+        }
+        """);
+  }
+
+  @Test
+  void typedModeSkipsMethodsThatOverrideASupertypeMethod() {
+    String source = """
+        public class A implements Comparable<A> {
+          /** Compares. */
+          public int compareTo(A other) {
+            return 0;
+          }
+
+          /** Compares. */
+          public boolean equals(Object other) {
+            return false;
+          }
+
+          /** Adds. */
+          public int add(int a) { // expect: doc-tags "'a'" // expect: doc-tags "return"
+            return a;
+          }
+        }
+        """;
+    RuleHarness typed = DEFAULTS.file("A.java").typed(true);
+    typed.assertFindings(source);
+    typed.options(Map.of("skip-overrides", false)).assertFindings(source
+        .replace("public int compareTo(A other) {",
+            "public int compareTo(A other) { // expect: doc-tags \"'other'\" // expect: doc-tags \"return\"")
+        .replace("public boolean equals(Object other) {",
+            "public boolean equals(Object other) { // expect: doc-tags \"'other'\" // expect: doc-tags \"return\""));
+  }
+
+  @Test
+  void syntaxModeOnlySeesTheOverrideAnnotation() {
+    DEFAULTS.assertFindings("""
+        public class A {
+          /** Compares. */
+          public boolean equals(Object other) { // expect: doc-tags "'other'" // expect: doc-tags "return"
+            return false;
+          }
+        }
+        """);
+  }
+
+  @Test
+  void invalidScopeFails() {
+    assertThrows(IllegalArgumentException.class,
+        () -> RuleHarness.problems(new DocTags(), Map.of("scope", "everything")));
   }
 }

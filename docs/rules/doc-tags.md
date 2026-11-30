@@ -25,11 +25,15 @@ A documentation comment that lists some parameters but forgets others is worse t
 
 @throws tags for exceptions that are not in the throws clause are always accepted, since they usually document unchecked exceptions. Comments that contain an inheritDoc tag are skipped, and so are declarations without a documentation comment (see missing-javadoc for those).
 
+Only declarations that are visible enough (see scope, which works like the option of missing-javadoc) are checked, so internal helpers are not forced to repeat every parameter. A declaration's visibility is capped by the types around it. Methods that override another method are skipped by default, because they usually only repeat the contract of the method they override: a method with an Override annotation always counts, and when typed analysis is on, a method that overrides a supertype method counts too.
+
 ## Options
 
 | Option | Type | Default | Allowed values | Description |
 |--------|------|---------|----------------|-------------|
 | `level` | enum | `warn` | `off`, `info`, `warn`, `error` | The level of the rule. |
+| `scope` | enum | `"public"` | `public`, `protected`, `package`, `private` | The least visible declarations whose tags are checked. |
+| `skip-overrides` | bool | `true` |  | Skip methods that override another method. |
 | `require-type-params` | bool | `true` |  | Require a param tag for every type parameter. |
 | `require-return` | bool | `true` |  | Require a return tag on methods that do not return void. |
 | `require-throws` | bool | `true` |  | Require a throws tag for every type in a throws clause. |
@@ -42,6 +46,8 @@ Every option with its default value:
 rules:
   doc-tags:
     level: warn
+    scope: "public"
+    skip-overrides: true
     require-type-params: true
     require-return: true
     require-throws: true
@@ -52,7 +58,7 @@ rules:
 ### Good
 
 ```java
-class Math2 {
+public class Math2 {
   /**
    * Adds two numbers.
    *
@@ -60,7 +66,7 @@ class Math2 {
    * @param b the second number
    * @return the sum
    */
-  int add(int a, int b) {
+  public int add(int a, int b) {
     return a + b;
   }
 }
@@ -71,13 +77,13 @@ class Math2 {
 The parameter b and the return value are not documented.
 
 ```java
-class Math2 {
+public class Math2 {
   /**
    * Adds two numbers.
    *
    * @param a the first number
    */
-  int add(int a, int b) {
+  public int add(int a, int b) {
     return a + b;
   }
 }

@@ -36,3 +36,5 @@ The first stable release.
 - **Incremental cache** that skips files that did not change.
 - **Reports** as console text, JSON, SARIF 2.1.0 and GitHub Actions annotations.
 - **Extension point** for third-party rule sets through the `RuleProvider` service interface.
+- **Scoped tag checks.** `doc-tags` takes the options `scope` (default `public`) and `skip-overrides` (default on),
+  so internal helpers and overriding methods are not forced to repeat every tag.

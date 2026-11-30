@@ -24,12 +24,20 @@ import io.github.stringdotjar.jlint.doc.BlockTag;
 import io.github.stringdotjar.jlint.doc.DocComment;
 import io.github.stringdotjar.jlint.doc.InlineTag;
 import io.github.stringdotjar.jlint.doc.Span;
+import java.util.ArrayDeque;
 import java.util.ArrayList;
+import java.util.Deque;
 import java.util.HashSet;
 import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Set;
+import javax.lang.model.element.Element;
+import javax.lang.model.element.ExecutableElement;
 import javax.lang.model.element.Modifier;
+import javax.lang.model.element.TypeElement;
+import javax.lang.model.type.TypeMirror;
+import javax.lang.model.util.Elements;
+import javax.lang.model.util.Types;
 
 /** Checks that the block tags of a documentation comment match the declaration it documents. */
 final class DocTags implements Rule {
@@ -51,12 +59,21 @@ final class DocTags implements Rule {
 
           @throws tags for exceptions that are not in the throws clause are always accepted, since they usually \
           document unchecked exceptions. Comments that contain an inheritDoc tag are skipped, and so are \
-          declarations without a documentation comment (see missing-javadoc for those).""")
+          declarations without a documentation comment (see missing-javadoc for those).
+
+          Only declarations that are visible enough (see scope, which works like the option of missing-javadoc) are \
+          checked, so internal helpers are not forced to repeat every parameter. A declaration's visibility is \
+          capped by the types around it. Methods that override another method are skipped by default, because \
+          they usually only repeat the contract of the method they override: a method with an Override annotation \
+          always counts, and when typed analysis is on, a method that overrides a supertype method counts too.""")
+      .option(OptionSpec.choice("scope", "public", "The least visible declarations whose tags are checked.",
+          "public", "protected", "package", "private"))
+      .option(OptionSpec.bool("skip-overrides", true, "Skip methods that override another method."))
       .option(OptionSpec.bool("require-type-params", true, "Require a param tag for every type parameter."))
       .option(OptionSpec.bool("require-return", true, "Require a return tag on methods that do not return void."))
       .option(OptionSpec.bool("require-throws", true, "Require a throws tag for every type in a throws clause."))
       .example(CodeExample.good("""
-          class Math2 {
+          public class Math2 {
             /**
              * Adds two numbers.
              *
@@ -64,19 +81,19 @@ final class DocTags implements Rule {
              * @param b the second number
              * @return the sum
              */
-            int add(int a, int b) {
+            public int add(int a, int b) {
               return a + b;
             }
           }
           """))
       .example(CodeExample.bad("""
-          class Math2 {
+          public class Math2 {
             /**
              * Adds two numbers.
              *
              * @param a the first number
              */
-            int add(int a, int b) {
+            public int add(int a, int b) {
               return a + b;
             }
           }
@@ -115,6 +132,40 @@ final class DocTags implements Rule {
     return false;
   }
 
+  private static boolean overrides(RuleContext context, TreePath path, MethodTree tree) {
+    if (Decls.hasAnnotation(tree.getModifiers(), "Override")) {
+      return true;
+    }
+    if (!context.typed() || context.trees().isEmpty() || context.elements().isEmpty() || context.types().isEmpty()
+        || tree.getName().contentEquals("<init>")) {
+      return false;
+    }
+    Element element = context.trees().get().getElement(path);
+    if (!(element instanceof ExecutableElement method) || method.getModifiers().contains(Modifier.STATIC)
+        || !(method.getEnclosingElement() instanceof TypeElement owner)) {
+      return false;
+    }
+    Elements elements = context.elements().get();
+    Types types = context.types().get();
+    Deque<TypeMirror> pending = new ArrayDeque<>(types.directSupertypes(owner.asType()));
+    Set<String> seen = new HashSet<>();
+    while (!pending.isEmpty()) {
+      TypeMirror next = pending.poll();
+      if (!(types.asElement(next) instanceof TypeElement supertype)
+          || !seen.add(supertype.getQualifiedName().toString())) {
+        continue;
+      }
+      for (Element member : supertype.getEnclosedElements()) {
+        if (member instanceof ExecutableElement candidate && candidate.getSimpleName().equals(method.getSimpleName())
+            && elements.overrides(method, candidate, owner)) {
+          return true;
+        }
+      }
+      pending.addAll(types.directSupertypes(next));
+    }
+    return false;
+  }
+
   private static String lastSegment(String name) {
     int dot = name.lastIndexOf('.');
     return dot < 0 ? name : name.substring(dot + 1);
@@ -124,15 +175,19 @@ final class DocTags implements Rule {
 
     private final RuleContext context;
     private final Docs docs;
+    private final Access least;
     private final boolean typeParams;
     private final boolean requireReturn;
     private final boolean requireThrows;
+    private final boolean skipOverrides;
 
     Check(RuleContext context) {
       this.context = context;
       this.typeParams = context.options().bool("require-type-params");
       this.requireReturn = context.options().bool("require-return");
       this.requireThrows = context.options().bool("require-throws");
+      this.skipOverrides = context.options().bool("skip-overrides");
+      this.least = Access.parse(context.options().choice("scope"));
       this.docs = new Docs(context);
     }
 
@@ -153,8 +208,13 @@ final class DocTags implements Rule {
       List<String> thrown = new ArrayList<>();
       boolean value = false;
       String name;
+      Access access = Decls.access(context, path);
+      if (access == null || access.compareTo(least) < 0) {
+        return;
+      }
       if (leaf instanceof MethodTree method) {
-        if (Decls.isCompactConstructor(context, method)) {
+        if (Decls.isCompactConstructor(context, method) || context.isGenerated(method)
+            || skipOverrides && overrides(context, path, method)) {
           return;
         }
         name = method.getName().toString();

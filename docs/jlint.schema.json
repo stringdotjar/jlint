@@ -448,6 +448,22 @@
                 "level": {
                   "$ref": "#/$defs/level"
                 },
+                "scope": {
+                  "type": "string",
+                  "enum": [
+                    "public",
+                    "protected",
+                    "package",
+                    "private"
+                  ],
+                  "default": "public",
+                  "description": "The least visible declarations whose tags are checked."
+                },
+                "skip-overrides": {
+                  "type": "boolean",
+                  "default": true,
+                  "description": "Skip methods that override another method."
+                },
                 "require-type-params": {
                   "type": "boolean",
                   "default": true,
