@@ -23,7 +23,7 @@ class MethodParensTest {
   }
 
   @Test
-  void reportsBareMethodNamesInAllCommentKinds() {
+  void reportsBareMethodNamesWithCuesInEveryCommentKind() {
     String source = """
         class Engine {
           // Calls ignite once per frame.
@@ -32,23 +32,59 @@ class MethodParensTest {
           /** Stops the engine, see shutdown for details. */
           void shutdown() {}
 
-          /// Runs refuel often.
-          /* The refuel step. */
+          /// Runs refuel often, call refuel first.
+          /* The refuel method. */
           void refuel() {}
         }
         """;
     List<Finding> findings = HARNESS.lint(source);
-    assertEquals(4, findings.size());
+    assertEquals(2, findings.size());
     assertEquals("ignite", RuleHarness.covered(source, findings.get(0)));
     assertEquals("Write the method name as 'ignite()' with parentheses.", findings.get(0).message());
-    assertEquals("shutdown", RuleHarness.covered(source, findings.get(1)));
-    assertEquals("refuel", RuleHarness.covered(source, findings.get(2)));
-    assertEquals("refuel", RuleHarness.covered(source, findings.get(3)));
+    assertEquals("refuel", RuleHarness.covered(source, findings.get(1)));
+    List<Finding> all = HARNESS.options(Map.of("kinds", List.of("line", "block", "doc"))).lint(source);
+    assertEquals(4, all.size());
+  }
+
+  @Test
+  void trueCuesAreReported() {
+    String source = """
+        class Engine {
+          void reset() {}
+          void computeBounds() {}
+          void step2() {}
+          // call reset before reuse
+          // see computeBounds for details
+          // then step2 runs
+          // the reset method is cheap
+          // reset call is cheap
+        }
+        """;
+    List<Finding> findings = HARNESS.lint(source);
+    assertEquals(5, findings.size());
+    assertEquals("reset", RuleHarness.covered(source, findings.get(0)));
+    assertEquals("computeBounds", RuleHarness.covered(source, findings.get(1)));
+    assertEquals("step2", RuleHarness.covered(source, findings.get(2)));
+  }
+
+  @Test
+  void plainWordsWithoutCuesAreLeftAlone() {
+    HARNESS.options(Map.of("kinds", List.of("line", "block", "doc"))).assertClean("""
+        class Settings {
+          /** Returns the project-wide settings of this builder. */
+          Object settings() { return null; }
+          /** The id of this provider, and this builder. */
+          void builder() {}
+          void provider() {}
+          // the reset of the world
+          void reset() {}
+        }
+        """);
   }
 
   @Test
   void writtenParenthesesAndCodeAreFine() {
-    HARNESS.assertClean("""
+    HARNESS.options(Map.of("kinds", List.of("line", "block", "doc"))).assertClean("""
         class Engine {
           // Calls ignite() once per frame, ignite(...) or Engine.ignite.
           /** Uses {@code ignite} and {@link #ignite} and `ignite`. */
@@ -63,21 +99,21 @@ class MethodParensTest {
     HARNESS.assertClean("""
         class Engine {
           int ignite;
-          // The ignite value.
+          // Calls ignite here.
           void ignite() {}
-          // Takes a spark.
+          // Calls spark now.
           void light(int spark) {}
-          // The spark is lit.
+          // Calls spark here.
           void spark() {}
         }
         """);
   }
 
   @Test
-  void shortNamesStopWordsAndIgnoreAreSkipped() {
+  void shortNamesAndIgnoreAreSkipped() {
     String source = """
         class Engine {
-          // Calls f, size and tick and ignite.
+          // Calls f, size and tick and call ignite.
           void f() {}
           int size() {
             return 1;
