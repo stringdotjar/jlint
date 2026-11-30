@@ -151,6 +151,28 @@ class PluginIntegrationTest {
   }
 
   @Test
+  void aggregateFixAcceptsPreviewAndPassesItToEverySourceSet() {
+    Fixture f = fixture("", TODO_SOURCE)
+        .write("src/test/java/p/ATest.java", TODO_SOURCE.replace("class A", "class ATest"));
+    BuildResult dry = f.run("jlintFix", "--preview");
+    assertTrue(f.read("src/main/java/p/A.java").contains("TODO"));
+    assertTrue(f.read("src/test/java/p/ATest.java").contains("TODO"));
+    assertTrue(dry.getOutput().contains("Would apply 1 fix"), dry.getOutput());
+    assertTrue(dry.getOutput().contains("A.java"), dry.getOutput());
+    assertTrue(dry.getOutput().contains("ATest.java"), dry.getOutput());
+    f.run("jlintFix");
+    assertTrue(f.read("src/main/java/p/A.java").contains("DONE"));
+    assertTrue(f.read("src/test/java/p/ATest.java").contains("DONE"));
+  }
+
+  @Test
+  void gradleKeepsDryRunForItself() {
+    BuildResult result = fixture("", TODO_SOURCE).run("jlintFix", "--dry-run");
+    assertTrue(result.getOutput().contains(":jlintFix SKIPPED"), result.getOutput());
+    assertFalse(result.getOutput().contains("Would apply"), result.getOutput());
+  }
+
+  @Test
   void baselineSilencesExistingFindings() {
     Fixture f = fixture("jlint { baseline = layout.projectDirectory.file('base.yml') }", TODO_SOURCE);
     f.fail("jlintMain");

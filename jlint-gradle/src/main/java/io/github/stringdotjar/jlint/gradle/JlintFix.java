@@ -17,10 +17,12 @@ import org.gradle.api.tasks.options.Option;
  *
  * <p>Fixes are applied in passes, because one fix can make another one possible. With {@code --preview} no file is
  * changed and a unified diff is printed instead. Gradle reserves {@code --dry-run} for its own task preview, so
- * this option has another name:
+ * this option has another name. The aggregate {@code jlintFix} task accepts it too and passes it to every source
+ * set (see {@link JlintFixAll}):
  *
  * <pre>{@code
  * ./gradlew jlintFixMain --preview
+ * ./gradlew jlintFix --preview
  * }</pre>
  *
  * <p>The task changes the sources, so Gradle never treats it as up to date.

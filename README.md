@@ -17,7 +17,7 @@ comments.
 - **Real syntax trees.** Rules see the javac syntax tree through the public `com.sun.source` API, the raw source
   text, every comment and the extracted prose of documentation. Typed rules can also resolve symbols and types.
 - **Safe automatic fixes.** `jlint fix` and `./gradlew jlintFix` apply the fixes that rules offer, with a
-  `--dry-run` that prints a diff.
+  `--dry-run` (`--preview` in Gradle) that prints a diff.
 - **Fits into CI.** Console, JSON, SARIF 2.1.0 and GitHub Actions annotation output, an incremental cache, and
   baselines so a large code base can adopt jlint without fixing everything first.
 - **Extensible.** Third-party rule sets plug in through a `ServiceLoader` interface, exactly like the built-in ones.
@@ -70,7 +70,7 @@ Then run the checks:
 
 ```sh
 ./gradlew jlintCheck     # lint every source set; check depends on it too
-./gradlew jlintFix       # apply the safe fixes
+./gradlew jlintFix       # apply the safe fixes (add --preview to print a diff instead)
 ```
 
 The linter runs in a forked worker on the project's Java toolchain and needs Java 25 there; Gradle itself may run on

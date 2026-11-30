@@ -34,7 +34,8 @@ The first stable release.
   existing finding first. A `jlint-baseline.yml` next to `jlint.yml` is used without any setting (a note says so),
   `--no-baseline` and `useBaseline = false` turn it off, and in a multi-project Gradle build all subprojects record
   into one shared file, each replacing only its own entries under a file lock.
-- **Safe fixes** with `jlint fix` and `./gradlew jlintFix`, including a `--dry-run` that prints a diff.
+- **Safe fixes** with `jlint fix` and `./gradlew jlintFix`, including a `--dry-run` (`--preview` in
+  Gradle, because Gradle keeps `--dry-run` for itself) that prints a diff.
 - **Incremental cache** that skips files that did not change.
 - **Reports** as console text, JSON, SARIF 2.1.0 and GitHub Actions annotations.
 - **Extension point** for third-party rule sets through the `RuleProvider` service interface.

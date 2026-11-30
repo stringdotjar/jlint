@@ -50,12 +50,15 @@ nobody forgot to apply the fixes.
 With Gradle:
 
 ```sh
-./gradlew jlintFixMain --preview    # print the diff for the main sources; change nothing
+./gradlew jlintFix --preview        # print the diff for every source set; change nothing
+./gradlew jlintFixMain --preview    # the same for the main sources only
 ./gradlew jlintFix                  # apply the fixes to every source set
 ```
 
-Gradle reserves `--dry-run` for its own purposes, which is why the plugin's option is called `--preview`. It belongs to
-the per-source-set tasks (`jlintFixMain`, `jlintFixTest`, ...), not to the `jlintFix` task that runs them all.
+Gradle reserves `--dry-run` (and `-m`) for its own purpose, which is to list the tasks a build would run without
+running them, and it handles that option before any task sees it. That is why the plugin's option is called
+`--preview` and the command-line tool's is `--dry-run`. Both `jlintFix` and the per-source-set tasks
+(`jlintFixMain`, `jlintFixTest`, ...) accept `--preview`; the aggregate task passes it on to every source set.
 
 ## Why fixes run in passes
 

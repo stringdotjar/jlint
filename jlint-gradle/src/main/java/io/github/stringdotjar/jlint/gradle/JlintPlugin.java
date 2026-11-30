@@ -44,7 +44,8 @@ import org.gradle.language.base.plugins.LifecycleBasePlugin;
  * <ul>
  *   <li>{@code jlintMain} ({@link JlintCheck}) lints the sources and writes reports. The aggregate
  *       {@code jlintCheck} runs all of them, and {@code check} depends on it.
- *   <li>{@code jlintFixMain} ({@link JlintFix}) applies automatic fixes, with the aggregate {@code jlintFix}.
+ *   <li>{@code jlintFixMain} ({@link JlintFix}) applies automatic fixes, with the aggregate {@code jlintFix}
+ *       ({@link JlintFixAll}). Both accept {@code --preview} to print a diff instead of changing files.
  *   <li>{@code jlintBaselineMain} ({@link JlintBaseline}) records the findings as baseline, and the aggregate
  *       {@code jlintBaseline} does so for all source sets at once.
  * </ul>
@@ -128,7 +129,7 @@ public final class JlintPlugin implements Plugin<Project> {
       task.setGroup(LifecycleBasePlugin.VERIFICATION_GROUP);
       task.setDescription("Lints the Java sources of every source set.");
     });
-    TaskProvider<Task> fix = project.getTasks().register("jlintFix", task -> {
+    TaskProvider<JlintFixAll> fix = project.getTasks().register("jlintFix", JlintFixAll.class, task -> {
       task.setGroup("jlint");
       task.setDescription("Applies the automatic fixes of every source set. Use --preview to only print a diff.");
     });
@@ -160,7 +161,10 @@ public final class JlintPlugin implements Plugin<Project> {
         fixer.configure(task -> task.mustRunAfter(previous));
       }
       fixTasks.add(fixer);
-      fix.configure(task -> task.dependsOn(fixer));
+      fix.configure(task -> {
+        task.getFixTasks().add(fixer);
+        task.dependsOn(fixer);
+      });
       project.getTasks().register(taskName("jlintBaseline", name), JlintBaseline.class, task -> {
         task.setGroup("jlint");
         task.setDescription("Records the findings of the " + name + " Java sources as the baseline.");
