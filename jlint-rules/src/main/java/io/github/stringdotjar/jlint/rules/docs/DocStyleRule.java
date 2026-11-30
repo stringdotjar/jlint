@@ -24,6 +24,7 @@ final class DocStyleRule implements Rule {
 
   static final RuleMeta META = RuleMeta.builder("doc-style")
       .category(Category.DOCS)
+      .fixable()
       .level(Level.WARN)
       .summary("Documentation comments must use the configured style.")
       .description("""

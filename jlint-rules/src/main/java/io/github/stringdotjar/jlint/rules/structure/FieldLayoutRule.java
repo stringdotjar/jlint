@@ -92,6 +92,7 @@ public final class FieldLayoutRule implements Rule {
 
   private static final RuleMeta META = RuleMeta.builder(ID)
       .category(Category.STRUCTURE)
+      .fixable()
       .tier(Tier.SYNTAX)
       .level(Level.OFF)
       .summary("Requires the fields of a type to be grouped by memory layout, then by access.")

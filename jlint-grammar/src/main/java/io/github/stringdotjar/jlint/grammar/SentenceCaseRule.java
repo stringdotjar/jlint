@@ -47,6 +47,7 @@ public final class SentenceCaseRule extends ProseRule {
 
   private static final RuleMeta META = RuleMeta.builder("sentence-case")
       .category(Category.GRAMMAR)
+      .fixable()
       .tier(Tier.SYNTAX)
       .level(Level.WARN)
       .summary("Checks that sentences in comments start with a capital letter.")

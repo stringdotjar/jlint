@@ -54,10 +54,14 @@ class LanguageToolRuleTest {
 
   @Test
   void examplesBehaveAsLabeled() {
+    boolean fixed = false;
     for (CodeExample example : new LanguageToolRule().meta().examples()) {
-      int own = own(Pipeline.enabled(example.options()).lint(example.code())).size();
-      assertEquals(example.compliant(), own == 0, example.code());
+      List<Finding> own = own(Pipeline.enabled(example.options()).lint(example.code()));
+      assertEquals(example.compliant(), own.isEmpty(), example.code());
+      fixed |= own.stream().anyMatch(f -> f.fix() != null);
     }
+    assertTrue(new LanguageToolRule().meta().fixable());
+    assertTrue(fixed, "No bad example of the fixable languagetool rule got a fix.");
   }
 
   @Test

@@ -53,6 +53,7 @@ public final class RedundantModifierRule implements Rule {
 
   private static final RuleMeta META = RuleMeta.builder(ID)
       .category(Category.STYLE)
+      .fixable()
       .tier(Tier.SYNTAX)
       .level(Level.WARN)
       .summary("Reports modifiers that the language already implies.")

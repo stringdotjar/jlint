@@ -51,8 +51,12 @@ public final class CopyrightHeaderRule implements Rule {
   private static final Map<String, Object> EXAMPLE_OPTIONS =
       Map.of("template", "/*\n * Copyright (c) {year} {any}\n */");
 
+  private static final Map<String, Object> FIXED_EXAMPLE_OPTIONS =
+      Map.of("template", "/*\n * Copyright (c) {year} Example Authors\n */");
+
   private static final RuleMeta META = RuleMeta.builder(ID)
       .category(Category.STRUCTURE)
+      .fixable()
       .tier(Tier.SYNTAX)
       .level(Level.OFF)
       .summary("Requires each source file to start with a matching copyright header.")
@@ -79,6 +83,11 @@ public final class CopyrightHeaderRule implements Rule {
 
           class Header {}
           """, "The file has no header.").with(EXAMPLE_OPTIONS))
+      .example(CodeExample.bad("""
+          package demo;
+
+          class Header {}
+          """, "The fix inserts the template with the current year.").with(FIXED_EXAMPLE_OPTIONS))
       .build();
 
   /** Creates the rule. */

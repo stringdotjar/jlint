@@ -73,6 +73,7 @@ public final class LanguageToolRule implements Rule {
 
   private static final RuleMeta META = RuleMeta.builder("languagetool")
       .category(Category.GRAMMAR)
+      .fixable()
       .tier(Tier.SYNTAX)
       .level(Level.WARN)
       .summary("Checks the grammar of comments and documentation with LanguageTool.")

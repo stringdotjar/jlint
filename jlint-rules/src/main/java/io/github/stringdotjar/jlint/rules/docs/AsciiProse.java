@@ -32,6 +32,7 @@ final class AsciiProse implements Rule {
 
   static final RuleMeta META = RuleMeta.builder("ascii-prose")
       .category(Category.DOCS)
+      .fixable()
       .level(Level.WARN)
       .summary("Comments must use plain ASCII characters and no hyphen as a sentence separator.")
       .description("""
@@ -60,6 +61,10 @@ final class AsciiProse implements Rule {
           /** Returns the value \u2014 or zero if it is missing. */
           class A {}
           """, "The em dash is not ASCII."))
+      .example(CodeExample.bad("""
+          /** Returns the \u201cdefault\u201d value. */
+          class A {}
+          """, "Curly quotes are not ASCII; the fix turns them into straight quotes."))
       .example(CodeExample.bad("""
           // The cache is fast - and simple.
           class A {}

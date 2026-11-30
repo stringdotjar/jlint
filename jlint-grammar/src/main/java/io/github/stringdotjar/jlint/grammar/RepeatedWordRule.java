@@ -36,6 +36,7 @@ public final class RepeatedWordRule extends ProseRule {
 
   private static final RuleMeta META = RuleMeta.builder("repeated-word")
       .category(Category.GRAMMAR)
+      .fixable()
       .tier(Tier.SYNTAX)
       .level(Level.WARN)
       .summary("Flags a word that is repeated twice in a row.")

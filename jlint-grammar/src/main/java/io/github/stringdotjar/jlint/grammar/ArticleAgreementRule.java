@@ -37,6 +37,7 @@ public final class ArticleAgreementRule extends ProseRule {
 
   private static final RuleMeta META = RuleMeta.builder("article-agreement")
       .category(Category.GRAMMAR)
+      .fixable()
       .tier(Tier.SYNTAX)
       .level(Level.WARN)
       .summary("Checks that the article a or an matches the sound of the next word.")

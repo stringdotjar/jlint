@@ -34,6 +34,7 @@ public final class UpperEllRule implements Rule {
 
   private static final RuleMeta META = RuleMeta.builder(ID)
       .category(Category.STYLE)
+      .fixable()
       .tier(Tier.SYNTAX)
       .level(Level.ERROR)
       .summary("Requires an uppercase L as the suffix of long literals.")

@@ -33,6 +33,7 @@ public final class DoubleSpaceRule extends ProseRule {
 
   private static final RuleMeta META = RuleMeta.builder("double-space")
       .category(Category.GRAMMAR)
+      .fixable()
       .tier(Tier.SYNTAX)
       .level(Level.INFO)
       .summary("Flags two or more spaces in a row inside a sentence.")

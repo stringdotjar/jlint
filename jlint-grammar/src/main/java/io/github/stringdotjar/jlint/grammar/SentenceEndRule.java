@@ -41,6 +41,7 @@ public final class SentenceEndRule extends ProseRule {
 
   private static final RuleMeta META = RuleMeta.builder("sentence-end")
       .category(Category.GRAMMAR)
+      .fixable()
       .tier(Tier.SYNTAX)
       .level(Level.WARN)
       .summary("Checks that documentation sentences end with terminal punctuation.")

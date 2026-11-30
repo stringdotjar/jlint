@@ -29,6 +29,7 @@ final class SpellingLocale implements Rule {
 
   static final RuleMeta META = RuleMeta.builder("spelling-locale")
       .category(Category.DOCS)
+      .fixable()
       .level(Level.WARN)
       .summary("Comments must use the spelling of the configured English variety.")
       .description("""

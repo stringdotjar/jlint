@@ -55,6 +55,7 @@ public final class ModifierOrderRule implements Rule {
 
   private static final RuleMeta META = RuleMeta.builder(ID)
       .category(Category.STYLE)
+      .fixable()
       .tier(Tier.SYNTAX)
       .level(Level.WARN)
       .summary("Requires modifiers and annotations to be written in a consistent order.")

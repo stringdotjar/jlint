@@ -46,6 +46,7 @@ public final class OneVarPerDeclarationRule implements Rule {
 
   private static final RuleMeta META = RuleMeta.builder(ID)
       .category(Category.STYLE)
+      .fixable()
       .tier(Tier.SYNTAX)
       .level(Level.WARN)
       .summary("Requires each variable to be declared in its own statement.")

@@ -67,6 +67,7 @@ public final class NoInlineFqnRule implements Rule {
 
   private static final RuleMeta META = RuleMeta.builder(ID)
       .category(Category.STRUCTURE)
+      .fixable()
       .tier(Tier.SYNTAX)
       .level(Level.INFO)
       .summary("Reports fully qualified type names in code where an import would be clearer.")

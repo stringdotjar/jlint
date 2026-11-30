@@ -35,8 +35,15 @@ import org.opentest4j.AssertionFailedError;
 class RuleHarnessTest {
 
   private static Rule rule(List<CodeExample> examples) {
+    return rule(examples, true, true);
+  }
+
+  private static Rule rule(List<CodeExample> examples, boolean fixable, boolean fixes) {
     RuleMeta.Builder builder = RuleMeta.builder("test-rule").category(Category.STYLE).summary("Flags fields named bad.")
         .option(OptionSpec.string("name", "bad", "The flagged field name."));
+    if (fixable) {
+      builder.fixable();
+    }
     for (CodeExample example : examples) {
       builder.example(example);
     }
@@ -62,8 +69,8 @@ class RuleHarnessTest {
             if (variable.getName().contentEquals(name)) {
               int start = ctx.startOf(variable);
               int nameAt = ctx.source().indexOf(name, start);
-              ctx.report("Field " + name + " is bad.", start, ctx.endOf(variable),
-                  Fix.of("Rename it.", TextEdit.replace(nameAt, nameAt + name.length(), "good")));
+              ctx.report("Field " + name + " is bad.", start, ctx.endOf(variable), fixes
+                  ? Fix.of("Rename it.", TextEdit.replace(nameAt, nameAt + name.length(), "good")) : null);
             }
           }
         };
@@ -152,6 +159,14 @@ class RuleHarnessTest {
         () -> RuleHarness.verifyExamples(rule(List.of(CodeExample.bad("class A { int ok; }")))));
     assertThrows(AssertionFailedError.class,
         () -> RuleHarness.verifyExamples(rule(List.of(CodeExample.good("class A { int = ; }")))));
+  }
+
+  @Test
+  void fixableMetadataMatchesTheExamples() {
+    List<CodeExample> examples = List.of(CodeExample.bad("class A { int bad; }"));
+    RuleHarness.verifyExamples(rule(examples, false, false));
+    assertThrows(AssertionFailedError.class, () -> RuleHarness.verifyExamples(rule(examples, true, false)));
+    assertThrows(AssertionFailedError.class, () -> RuleHarness.verifyExamples(rule(examples, false, true)));
   }
 
   @Test

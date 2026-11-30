@@ -13,6 +13,7 @@ import io.github.stringdotjar.jlint.api.Finding;
 import io.github.stringdotjar.jlint.api.Json;
 import io.github.stringdotjar.jlint.api.OptionProblem;
 import io.github.stringdotjar.jlint.api.Rule;
+import io.github.stringdotjar.jlint.api.RuleMeta;
 import io.github.stringdotjar.jlint.api.RuleProvider;
 import io.github.stringdotjar.jlint.api.RuleOptions;
 import io.github.stringdotjar.jlint.api.RuleRegistry;
@@ -103,7 +104,8 @@ public final class RuleHarness {
    * Runs every code example of a rule with default options, plus the options each example carries.
    *
    * <p>Each bad example must produce at least one finding of the rule, and each good example none. Any finding of
-   * another rule, such as a parse error, also fails, because an example must be valid Java.
+   * another rule, such as a parse error, also fails, because an example must be valid Java. A rule whose metadata is
+   * {@link RuleMeta#fixable()} must offer a fix for at least one bad example, and any other rule must offer none.
    *
    * @param rule the rule whose code examples are checked
    */
@@ -127,6 +129,7 @@ public final class RuleHarness {
       fail("Rule '" + id + "' has no code examples.");
     }
     List<CodeExample> examples = rule.meta().examples();
+    int fixed = 0;
     for (int i = 0; i < examples.size(); i++) {
       CodeExample example = examples.get(i);
       Map<String, Object> merged = new LinkedHashMap<>(options);
@@ -136,6 +139,7 @@ public final class RuleHarness {
       for (Finding finding : findings) {
         if (finding.ruleId().equals(id)) {
           own++;
+          fixed += finding.fix() == null ? 0 : 1;
         } else {
           fail("Example " + i + " of '" + id + "' produced a finding of '" + finding.ruleId() + "': "
               + finding.message() + "\n" + example.code());
@@ -148,6 +152,12 @@ public final class RuleHarness {
       if (!example.compliant() && own == 0) {
         fail("Bad example " + i + " of '" + id + "' produced no finding.\n" + example.code());
       }
+    }
+    if (rule.meta().fixable() && fixed == 0) {
+      fail("Rule '" + id + "' is marked fixable, but none of its bad examples got a fix.");
+    }
+    if (!rule.meta().fixable() && fixed > 0) {
+      fail("Rule '" + id + "' offers fixes for its examples, so its metadata should be marked fixable.");
     }
   }
 
