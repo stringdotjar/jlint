@@ -1,0 +1,9 @@
+# Code rules of the jlint:recommended preset. Rules that need options (banned-syntax and banned-types) stay off until
+# a project configures them.
+rules:
+  modifier-order: warn
+  redundant-modifier: warn
+  need-braces: warn
+  upper-ell: error
+  one-var-per-declaration: warn
+  naming: warn

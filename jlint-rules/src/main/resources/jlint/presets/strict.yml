@@ -1,0 +1,8 @@
+# Code rules of the jlint:strict preset: the recommended code rules, all raised to error.
+rules:
+  modifier-order: error
+  redundant-modifier: error
+  need-braces: error
+  upper-ell: error
+  one-var-per-declaration: error
+  naming: error
