@@ -9,6 +9,7 @@ snakeyamlEngine = "3.2"
 vanniktech = "0.33.0"
 
 [libraries]
+pluginPublish-plugin = { module = "com.gradle.publish:plugin-publish-plugin", version.ref = "pluginPublish" }
 jspecify = { module = "org.jspecify:jspecify", version.ref = "jspecify" }
 junit-bom = { module = "org.junit:junit-bom", version.ref = "junit" }
 junit-jupiter = { module = "org.junit.jupiter:junit-jupiter" }
@@ -19,5 +20,4 @@ snakeyaml-engine = { module = "org.snakeyaml:snakeyaml-engine", version.ref = "s
 vanniktech-publish-plugin = { module = "com.vanniktech:gradle-maven-publish-plugin", version.ref = "vanniktech" }
 
 [plugins]
-pluginPublish = { id = "com.gradle.plugin-publish", version.ref = "pluginPublish" }
 shadow = { id = "com.gradleup.shadow", version.ref = "shadow" }
