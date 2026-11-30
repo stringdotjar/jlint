@@ -127,4 +127,34 @@ class AsciiProseTest {
         class A {}
         """);
   }
+
+  @Test
+  void subtractionInCommentsIsNotASeparator() {
+    HARNESS.assertClean("""
+        class A {
+          // height = descent - ascent
+          // width - padding * 2
+          // the total is (outer - inner) / 2
+          // offsetX - offsetY is the gap
+          // size - 1 is the last index
+          // max_width - min_width
+          // call getWidth() - getInset() here
+          // a + width - inset
+          int x;
+          /** Computes top = bottom - height before drawing. */
+          int y;
+        }
+        """);
+  }
+
+  @Test
+  void proseWithAHyphenSeparatorIsStillReported() {
+    HARNESS.assertFindings("""
+        class A {
+          // This is fast - it avoids copies. // expect: ascii-prose "hyphen"
+          // The cache is simple - and small. // expect: ascii-prose "hyphen"
+          int x;
+        }
+        """);
+  }
 }

@@ -18,7 +18,7 @@ Comments must use plain ASCII characters and no hyphen as a sentence separator.
 
 Fancy punctuation such as em dashes, curly quotes, ellipsis characters, arrows and emojis renders differently on every terminal, diff viewer and font, and is hard to type and search for. This rule reports every non-ASCII character in comments and documentation comments, with a specific message for the common ones. Curly quotes and the ellipsis character have a fix. Dashes have none, because the sentence needs rewording.
 
-It also reports a hyphen with spaces around it that separates two words in prose, such as "fast - and simple". Write a comma, a colon or two sentences instead. A hyphen is fine inside compound words, in ranges and in lists.
+It also reports a hyphen with spaces around it that separates two words in prose, such as "fast - and simple". Write a comma, a colon or two sentences instead. A hyphen is fine inside compound words, in ranges and in lists, and a minus sign is not a separator: a spaced hyphen is skipped when its line looks like an expression (it contains an equals sign or another arithmetic operator) or when a neighbor looks like code, such as camelCase names, names with underscores or digits, or calls.
 
 Characters listed in allow are accepted. With include-strings the rule also checks string literals.
 

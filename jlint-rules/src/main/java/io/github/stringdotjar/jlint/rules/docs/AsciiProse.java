@@ -44,7 +44,9 @@ final class AsciiProse implements Rule {
 
           It also reports a hyphen with spaces around it that separates two words in prose, such as "fast - and \
           simple". Write a comma, a colon or two sentences instead. A hyphen is fine inside compound words, in \
-          ranges and in lists.
+          ranges and in lists, and a minus sign is not a separator: a spaced hyphen is skipped when its line looks \
+          like an expression (it contains an equals sign or another arithmetic operator) or when a neighbor looks \
+          like code, such as camelCase names, names with underscores or digits, or calls.
 
           Characters listed in allow are accepted. With include-strings the rule also checks string literals.""")
       .option(OptionSpec.stringList("allow", List.of(),
@@ -72,6 +74,15 @@ final class AsciiProse implements Rule {
       .build();
 
   private static final Pattern SEPARATOR = Pattern.compile("(?<=\\p{L}\\p{L}) -{1,2} (?=\\p{L}\\p{L})");
+
+  private static final Pattern OPERATOR = Pattern.compile(" [+*/%] |\\b[+*/%]\\d|\\d[+*/%]\\b");
+
+  private static final Pattern CODE_TOKEN =
+      Pattern.compile("[_()\\[\\]{}<>=+*/%&|^~#@\\\\0-9]|\\p{Ll}\\p{Lu}|\\p{L}\\.\\p{L}|::");
+
+  private static final Pattern OPERAND_BEFORE = Pattern.compile("[=(*/+%]\\s*$");
+
+  private static final Pattern OPERAND_AFTER = Pattern.compile("^\\s*[)*/+%=]");
 
   @Override
   public RuleMeta meta() {
@@ -114,7 +125,7 @@ final class AsciiProse implements Rule {
             Matcher m = SEPARATOR.matcher(prose.text());
             while (m.find()) {
               int from = prose.sourceStart(m.start() + 1);
-              if (!startsLine(context.source(), from)) {
+              if (!startsLine(context.source(), from) && !isArithmetic(prose.text(), m.start(), m.end())) {
                 context.report("A hyphen is used as a sentence separator; reword the sentence or use a comma or a "
                     + "colon.", from, prose.sourceEnd(m.end() - 1));
               }
@@ -123,6 +134,32 @@ final class AsciiProse implements Rule {
         }
       }
     };
+  }
+
+  private static boolean isArithmetic(String text, int start, int end) {
+    int lineStart = text.lastIndexOf('\n', start) + 1;
+    int lineEnd = text.indexOf('\n', end);
+    String line = text.substring(lineStart, lineEnd < 0 ? text.length() : lineEnd);
+    if (line.indexOf('=') >= 0 || OPERATOR.matcher(line).find()) {
+      return true;
+    }
+    int from = start;
+    while (from > lineStart && text.charAt(from - 1) != ' ') {
+      from--;
+    }
+    int to = end;
+    while (to < text.length() && text.charAt(to) != ' ' && text.charAt(to) != '\n') {
+      to++;
+    }
+    if (isCode(text.substring(from, start)) || isCode(text.substring(end, to))) {
+      return true;
+    }
+    return OPERAND_BEFORE.matcher(text.substring(lineStart, from)).find()
+        || OPERAND_AFTER.matcher(text.substring(to, lineEnd < 0 ? text.length() : lineEnd)).find();
+  }
+
+  private static boolean isCode(String token) {
+    return CODE_TOKEN.matcher(token).find();
   }
 
   private static boolean startsLine(String source, int offset) {
