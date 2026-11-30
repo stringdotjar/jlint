@@ -7,6 +7,7 @@ package io.github.stringdotjar.jlint.report;
 
 import io.github.stringdotjar.jlint.api.Finding;
 import io.github.stringdotjar.jlint.api.Level;
+import io.github.stringdotjar.jlint.api.Plurals;
 import java.io.IOException;
 import java.nio.file.Path;
 import java.util.Collection;
@@ -54,15 +55,15 @@ public final class ConsoleReporter implements Reporter {
       return;
     }
     out.append('\n')
-        .append(Findings.plural(sorted.size(), "problem", "problems"))
+        .append(Plurals.count(sorted.size(), "problem", "problems"))
         .append(" (")
-        .append(Findings.plural(Findings.count(sorted, Level.ERROR), "error", "errors"))
+        .append(Plurals.count(Findings.count(sorted, Level.ERROR), "error", "errors"))
         .append(", ")
-        .append(Findings.plural(Findings.count(sorted, Level.WARN), "warning", "warnings"))
+        .append(Plurals.count(Findings.count(sorted, Level.WARN), "warning", "warnings"))
         .append(", ")
-        .append(Findings.plural(Findings.count(sorted, Level.INFO), "info", "infos"))
+        .append(Plurals.count(Findings.count(sorted, Level.INFO), "info", "infos"))
         .append(") in ")
-        .append(Findings.plural(Findings.files(sorted), "file", "files"));
+        .append(Plurals.count(Findings.files(sorted), "file", "files"));
     int fixable = Findings.fixable(sorted);
     if (fixable > 0) {
       out.append("; ").append(String.valueOf(fixable)).append(" can be fixed automatically");

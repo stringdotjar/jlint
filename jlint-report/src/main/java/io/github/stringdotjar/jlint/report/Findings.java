@@ -51,8 +51,4 @@ final class Findings {
     }
     return count;
   }
-
-  static String plural(int count, String singular, String plural) {
-    return count + " " + (count == 1 ? singular : plural);
-  }
 }

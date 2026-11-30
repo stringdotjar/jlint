@@ -7,6 +7,7 @@ package io.github.stringdotjar.jlint.gradle.worker;
 
 import io.github.stringdotjar.jlint.api.Finding;
 import io.github.stringdotjar.jlint.api.Level;
+import io.github.stringdotjar.jlint.api.Plurals;
 import io.github.stringdotjar.jlint.api.RuleRegistry;
 import io.github.stringdotjar.jlint.config.ConfigException;
 import io.github.stringdotjar.jlint.config.ConfigLoader;
@@ -117,9 +118,9 @@ public final class LintRunner implements JlintRunner {
     if (dryRun && fixed.diff() != null && !fixed.diff().isEmpty()) {
       System.out.println(fixed.diff());
     }
-    System.out.println("jlint: " + (dryRun ? "Would apply " : "Applied ") + fixed.applied() + " fixes ("
-        + fixed.skipped() + " skipped) in " + fixed.changedFiles().size() + " files after " + fixed.passes()
-        + " passes.");
+    System.out.println("jlint: " + (dryRun ? "Would apply " : "Applied ") + Plurals.count(fixed.applied(), "fix")
+        + " (" + fixed.skipped() + " skipped) in " + Plurals.count(fixed.changedFiles().size(), "file") + " after "
+        + Plurals.count(fixed.passes(), "pass") + ".");
     report(parameters.getReports().get(), fixed.remaining().findings(), context);
     counts(result, fixed.remaining());
     result.setProperty("applied", Integer.toString(fixed.applied()));
@@ -131,7 +132,8 @@ public final class LintRunner implements JlintRunner {
       Properties result) throws IOException {
     Path file = parameters.getBaseline().get().getAsFile().toPath();
     Baseline written = linter.writeBaseline(request, file);
-    System.out.println("jlint: Wrote " + written.entries().size() + " baseline entries to " + file + ".");
+    System.out.println("jlint: Wrote "
+        + Plurals.count(written.entries().size(), "baseline entry", "baseline entries") + " to " + file + ".");
     result.setProperty("baselined", Integer.toString(written.entries().size()));
   }
 

@@ -78,7 +78,7 @@ class PluginIntegrationTest {
     assertEquals(TaskOutcome.SUCCESS, pass.task(":jlintMain").getOutcome());
     f.write("src/main/java/p/A.java", TODO_SOURCE.replace("}", "  // TODO and this\n}"));
     BuildResult fail = f.fail("jlintMain");
-    assertTrue(fail.getOutput().contains("more than the allowed 1 warnings"), fail.getOutput());
+    assertTrue(fail.getOutput().contains("more than the allowed 1 warning)"), fail.getOutput());
     f.write("build.gradle", f.read("build.gradle").replace("maxWarnings = 1", "maxWarnings = 5"));
     assertEquals(TaskOutcome.SUCCESS, f.run("jlintMain").task(":jlintMain").getOutcome());
   }
@@ -146,7 +146,7 @@ class PluginIntegrationTest {
     assertTrue(dry.getOutput().contains("-  // TODO write this"), dry.getOutput());
     BuildResult real = f.run("jlintFix");
     assertTrue(f.read("src/main/java/p/A.java").contains("DONE"));
-    assertTrue(real.getOutput().contains("Applied 1 fixes"), real.getOutput());
+    assertTrue(real.getOutput().contains("Applied 1 fix"), real.getOutput());
     assertEquals(TaskOutcome.SUCCESS, f.run("jlintMain").task(":jlintMain").getOutcome());
   }
 
@@ -156,7 +156,7 @@ class PluginIntegrationTest {
     f.fail("jlintMain");
     BuildResult written = f.run("jlintBaseline");
     assertTrue(f.read("base.yml").contains("fixture/no-todo"));
-    assertTrue(written.getOutput().contains("Wrote 1 baseline entries"), written.getOutput());
+    assertTrue(written.getOutput().contains("Wrote 1 baseline entry"), written.getOutput());
     assertEquals(TaskOutcome.SUCCESS, f.run("jlintMain").task(":jlintMain").getOutcome());
     f.write("src/main/java/p/A.java", TODO_SOURCE.replace("}", "  // TODO new one\n}"));
     f.fail("jlintMain");

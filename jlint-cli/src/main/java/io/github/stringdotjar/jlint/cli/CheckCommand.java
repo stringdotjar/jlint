@@ -7,6 +7,7 @@ package io.github.stringdotjar.jlint.cli;
 
 import io.github.stringdotjar.jlint.api.Finding;
 import io.github.stringdotjar.jlint.api.Level;
+import io.github.stringdotjar.jlint.api.Plurals;
 import io.github.stringdotjar.jlint.config.ConfigException;
 import io.github.stringdotjar.jlint.engine.LintResult;
 import java.io.IOException;
@@ -56,7 +57,8 @@ final class CheckCommand {
       return Main.EXIT_FINDINGS;
     }
     if (limit >= 0 && warnings > limit) {
-      env.err().println("jlint: " + warnings + " warnings exceed the limit of " + limit + " (--max-warnings).");
+      env.err().println("jlint: " + Plurals.count(warnings, "warning") + (warnings == 1 ? " exceeds" : " exceed")
+          + " the limit of " + limit + " (--max-warnings).");
       return Main.EXIT_FINDINGS;
     }
     return Main.EXIT_OK;

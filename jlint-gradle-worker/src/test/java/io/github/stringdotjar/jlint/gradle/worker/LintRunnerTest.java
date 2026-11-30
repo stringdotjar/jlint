@@ -160,7 +160,7 @@ class LintRunnerTest {
     new LintRunner().run(dry);
     assertTrue(Files.readString(file).contains("TODO"));
     assertTrue(out().contains("+  // DONE one"), out());
-    assertTrue(out().contains("Would apply 1 fixes"), out());
+    assertTrue(out().contains("Would apply 1 fix"), out());
     captured.reset();
     Params real = params(JlintWorkParameters.FIX);
     real.getReports().set(List.of("console="));
@@ -170,7 +170,7 @@ class LintRunnerTest {
     assertEquals("1", result.getProperty("applied"));
     assertEquals("1", result.getProperty("changed"));
     assertEquals("0", result.getProperty("errors"));
-    assertTrue(out().contains("Applied 1 fixes"), out());
+    assertTrue(out().contains("Applied 1 fix (0 skipped) in 1 file after "), out());
   }
 
   @Test

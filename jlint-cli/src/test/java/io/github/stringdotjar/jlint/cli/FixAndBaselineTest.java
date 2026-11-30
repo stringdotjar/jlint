@@ -33,7 +33,7 @@ class FixAndBaselineTest {
   void fixAppliesSafeFixes() throws IOException {
     Project.Result result = project.run("fix", "--no-cache", "src");
     assertEquals(0, result.status());
-    assertTrue(result.err().contains("Applied 1 fixes (0 skipped) in 1 files"));
+    assertTrue(result.err().contains("Applied 1 fix (0 skipped) in 1 file"));
     assertTrue(project.read("src/A.java").contains("// DONE"));
   }
 
@@ -50,7 +50,7 @@ class FixAndBaselineTest {
     assertEquals(1, result.status());
     assertTrue(result.out().contains("-class A { // TODO"));
     assertTrue(result.out().contains("+class A { // DONE"));
-    assertTrue(result.err().contains("Would apply 1 fixes"));
+    assertTrue(result.err().contains("Would apply 1 fix"));
     assertTrue(project.read("src/A.java").contains("TODO"));
   }
 
@@ -88,7 +88,7 @@ class FixAndBaselineTest {
   void baselineWritesTheDefaultFile() throws IOException {
     Project.Result result = project.run("baseline", "--no-cache", "src");
     assertEquals(0, result.status());
-    assertTrue(result.err().contains("Wrote 1 baseline entries"));
+    assertTrue(result.err().contains("Wrote 1 baseline entry"));
     assertTrue(project.read("jlint-baseline.yml").contains("fixture/no-todo"));
   }
 

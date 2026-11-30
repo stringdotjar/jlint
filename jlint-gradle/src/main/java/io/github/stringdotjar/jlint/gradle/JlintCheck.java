@@ -104,10 +104,12 @@ public abstract class JlintCheck extends JlintWorkTask {
   }
 
   private String failure(int errors, int warnings, boolean tooManyWarnings, List<String> files) {
-    StringBuilder message = new StringBuilder("jlint found ").append(errors).append(errors == 1 ? " error" : " errors")
-        .append(" and ").append(warnings).append(warnings == 1 ? " warning" : " warnings");
+    StringBuilder message = new StringBuilder("jlint found ")
+        .append(Plural.count(errors, "error", "errors")).append(" and ")
+        .append(Plural.count(warnings, "warning", "warnings"));
     if (tooManyWarnings) {
-      message.append(" (more than the allowed ").append(getMaxWarnings().get()).append(" warnings)");
+      message.append(" (more than the allowed ")
+          .append(Plural.count(getMaxWarnings().get(), "warning", "warnings")).append(")");
     }
     message.append('.');
     if (files.isEmpty()) {

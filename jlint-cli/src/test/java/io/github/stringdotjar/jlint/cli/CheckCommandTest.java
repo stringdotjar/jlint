@@ -57,7 +57,7 @@ class CheckCommandTest {
     assertEquals(0, project.check("src", "--max-warnings", "1").status());
     Project.Result over = project.check("src", "--max-warnings", "0");
     assertEquals(1, over.status());
-    assertTrue(over.err().contains("1 warnings exceed the limit of 0"));
+    assertTrue(over.err().contains("1 warning exceeds the limit of 0"));
   }
 
   @Test

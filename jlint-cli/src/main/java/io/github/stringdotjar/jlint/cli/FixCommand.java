@@ -7,6 +7,7 @@ package io.github.stringdotjar.jlint.cli;
 
 import io.github.stringdotjar.jlint.api.Finding;
 import io.github.stringdotjar.jlint.api.Level;
+import io.github.stringdotjar.jlint.api.Plurals;
 import io.github.stringdotjar.jlint.config.ConfigException;
 import io.github.stringdotjar.jlint.engine.FixResult;
 import io.github.stringdotjar.jlint.report.ReportFormat;
@@ -48,8 +49,9 @@ final class FixCommand {
         env.out().println();
       }
     }
-    String counts = (dryRun ? "Would apply " : "Applied ") + fixed.applied() + " fixes (" + fixed.skipped()
-        + " skipped) in " + fixed.changedFiles().size() + " files after " + fixed.passes() + " passes.";
+    String counts = (dryRun ? "Would apply " : "Applied ") + Plurals.count(fixed.applied(), "fix") + " ("
+        + fixed.skipped() + " skipped) in " + Plurals.count(fixed.changedFiles().size(), "file") + " after "
+        + Plurals.count(fixed.passes(), "pass") + ".";
     if (dryRun) {
       env.status(counts);
       return fixed.changedFiles().isEmpty() && (diff == null || diff.isEmpty()) ? Main.EXIT_OK : Main.EXIT_FINDINGS;

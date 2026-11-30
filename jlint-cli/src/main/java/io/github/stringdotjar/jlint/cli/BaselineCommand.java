@@ -5,6 +5,7 @@
  */
 package io.github.stringdotjar.jlint.cli;
 
+import io.github.stringdotjar.jlint.api.Plurals;
 import io.github.stringdotjar.jlint.config.ConfigException;
 import io.github.stringdotjar.jlint.engine.Baseline;
 import io.github.stringdotjar.jlint.engine.Linter;
@@ -28,7 +29,7 @@ final class BaselineCommand {
         : prepared.config().baseline().orElse(prepared.baseDir().resolve(Baseline.FILE_NAME));
     Linter linter = prepared.linter();
     Baseline written = linter.writeBaseline(prepared.request(), file);
-    env.status("Wrote " + written.entries().size() + " baseline entries to " + file + ".");
+    env.status("Wrote " + Plurals.count(written.entries().size(), "baseline entry", "baseline entries") + " to " + file + ".");
     return Main.EXIT_OK;
   }
 }

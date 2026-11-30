@@ -12,6 +12,7 @@ import io.github.stringdotjar.jlint.api.Finding;
 import io.github.stringdotjar.jlint.api.Fix;
 import io.github.stringdotjar.jlint.api.Level;
 import io.github.stringdotjar.jlint.api.LineIndex;
+import io.github.stringdotjar.jlint.api.Plurals;
 import io.github.stringdotjar.jlint.api.Rule;
 import io.github.stringdotjar.jlint.api.RuleMeta;
 import io.github.stringdotjar.jlint.api.RuleOptions;
@@ -662,7 +663,7 @@ public final class Linter {
 
     void note(List<String> notes) {
       if (count > 0) {
-        notes.add("The compiler reported " + count + " error" + (count == 1 ? "" : "s") + " while attributing the "
+        notes.add("The compiler reported " + Plurals.count(count, "error") + " while attributing the "
             + "sources, so typed results may be incomplete. First: " + String.join("; ", first) + ".");
       }
     }

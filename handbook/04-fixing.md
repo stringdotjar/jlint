@@ -38,7 +38,7 @@ The dry run prints a unified diff, the same format `git diff` uses:
    public int size() {
      return items.size();
    }
-jlint: Would apply 3 fixes (0 skipped) in 1 files after 2 passes.
+jlint: Would apply 3 fixes (0 skipped) in 1 file after 2 passes.
 ```
 
 Notice that "teh" was *not* changed. The `spelling` rule only suggests words; guessing which word you meant is not

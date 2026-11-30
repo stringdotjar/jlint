@@ -13,6 +13,7 @@ import io.github.stringdotjar.jlint.api.Category;
 import io.github.stringdotjar.jlint.api.CodeExample;
 import io.github.stringdotjar.jlint.api.FileCheck;
 import io.github.stringdotjar.jlint.api.Level;
+import io.github.stringdotjar.jlint.api.Plurals;
 import io.github.stringdotjar.jlint.api.Rule;
 import io.github.stringdotjar.jlint.api.RuleContext;
 import io.github.stringdotjar.jlint.api.RuleMeta;
@@ -113,7 +114,7 @@ public final class OverloadOrderRule implements Rule {
           if (previous != null && previous != i - 1) {
             ctx.report("Overloads of " + label + " should be next to each other.", method);
           } else if (previous != null && count < lastCount.get(key)) {
-            ctx.report("Overload of " + label + " with " + count + " parameter" + (count == 1 ? "" : "s")
+            ctx.report("Overload of " + label + " with " + Plurals.count(count, "parameter")
                 + " should come before the one with " + lastCount.get(key) + ".", method);
           }
           lastIndex.put(key, i);
