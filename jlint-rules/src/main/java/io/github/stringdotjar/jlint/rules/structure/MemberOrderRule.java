@@ -192,6 +192,7 @@ public final class MemberOrderRule implements Rule {
     return switch (member) {
       case VariableTree _ -> Members.isField(ctx, member, type) ? "fields" : null;
       case BlockTree _ -> "initializers";
+      case MethodTree method when ctx.isGenerated(method) -> null;
       case MethodTree method -> method.getName().contentEquals("<init>") ? "constructors"
           : separate && isAccessor(method, type, overrides) ? "accessors" : "methods";
       case ClassTree inner -> switch (inner.getKind()) {

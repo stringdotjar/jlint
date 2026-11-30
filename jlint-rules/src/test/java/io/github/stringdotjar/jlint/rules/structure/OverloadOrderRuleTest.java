@@ -83,4 +83,14 @@ class OverloadOrderRuleTest {
         }
         """);
   }
+
+  @Test
+  void implicitConstructorsAreIgnoredInTypedMode() {
+    RuleHarness.of(new OverloadOrderRule()).typed(true).assertClean("""
+        class A {
+          void run() {}
+          void run(int x) {}
+        }
+        """);
+  }
 }

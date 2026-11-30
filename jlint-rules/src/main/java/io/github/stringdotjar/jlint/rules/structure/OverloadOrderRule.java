@@ -102,7 +102,7 @@ public final class OverloadOrderRule implements Rule {
         Map<String, Integer> lastCount = new HashMap<>();
         List<? extends Tree> members = type.getMembers();
         for (int i = 0; i < members.size(); i++) {
-          if (!(members.get(i) instanceof MethodTree method)) {
+          if (!(members.get(i) instanceof MethodTree method) || ctx.isGenerated(method)) {
             continue;
           }
           boolean constructor = method.getName().contentEquals("<init>");

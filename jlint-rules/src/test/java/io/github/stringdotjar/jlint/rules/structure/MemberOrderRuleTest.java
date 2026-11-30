@@ -214,4 +214,26 @@ class MemberOrderRuleTest {
     assertEquals("order", RuleHarness.problems(rule, Map.of("order", List.of("fields", "bogus"))).getFirst().option());
     assertEquals(1, RuleHarness.problems(rule, Map.of("order", List.of("fields", "fields"))).size());
   }
+
+  @Test
+  void implicitConstructorsAreIgnoredInTypedMode() {
+    harness.typed(true).assertClean("""
+        class A {
+          int x;
+          void run() {}
+        }
+        """);
+    harness.typed(true).assertClean("""
+        record R(int a) {
+          static int count;
+          void run() {}
+        }
+        """);
+    harness.typed(true).assertFindings("""
+        class A {
+          A() {}
+          int x; // expect: member-order "field 'x' should come before constructor 'new'"
+        }
+        """);
+  }
 }
