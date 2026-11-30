@@ -1,0 +1,3 @@
+extends: [jlint:recommended]
+rules:
+  line-length: {max: 60}

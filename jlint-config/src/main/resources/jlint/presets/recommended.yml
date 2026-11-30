@@ -1,0 +1,5 @@
+# The jlint:recommended preset.
+#
+# Every registered rule already starts at the default level from its metadata. Entries here adjust that
+# baseline. Other modules may ship their own jlint/presets/recommended.yml fragment, which is merged with this one.
+rules: {}

@@ -1,0 +1,6 @@
+# The jlint:strict preset: everything in jlint:recommended, with more rules enabled and stricter levels.
+#
+# Other modules may ship their own jlint/presets/strict.yml fragment, which is merged with this one.
+extends:
+  - jlint:recommended
+rules: {}
