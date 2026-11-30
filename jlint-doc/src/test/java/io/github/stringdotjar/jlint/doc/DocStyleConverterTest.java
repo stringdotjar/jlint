@@ -64,13 +64,13 @@ class DocStyleConverterTest {
   void multiLineToMarkdownKeepsIndentation() {
     String src = "class A {\n  /**\n   * Summary line.\n   *\n   * <p>Second paragraph with {@link Foo} and "
         + "{@link Foo#bar label}.\n   *\n   * @param x the x\n   * @return y\n   */\n  void f() {}\n}";
-    assertEquals("/// Summary line.\n  ///\n  /// Second paragraph with [Foo] and [label][Foo#bar].\n  ///\n"
+    assertEquals("/// Summary line.\n  ///\n  /// Second paragraph with [Foo] and [`label`][Foo#bar].\n  ///\n"
         + "  /// @param x the x\n  /// @return y", md(src));
   }
 
   @Test
   void multiLineToClassicKeepsIndentation() {
-    String src = "class A {\n  /// Summary line.\n  ///\n  /// Second paragraph with [Foo] and [label][Foo#bar].\n"
+    String src = "class A {\n  /// Summary line.\n  ///\n  /// Second paragraph with [Foo] and [`label`][Foo#bar].\n"
         + "  ///\n  /// @param x the x\n  /// @return y\n  void f() {}\n}";
     assertEquals("/**\n   * Summary line.\n   *\n   * <p>Second paragraph with {@link Foo} and "
         + "{@link Foo#bar label}.\n   *\n   * @param x the x\n   * @return y\n   */", classic(src));
@@ -158,8 +158,10 @@ class DocStyleConverterTest {
 
   @Test
   void collapsedAndReferenceLinks() {
-    assertEquals("/** See {@link Foo}. */", classic("/// See [Foo][]."));
-    assertEquals("/** See {@link Foo the foo}. */", classic("/// See [the foo][Foo]."));
+    refusedClassic("/// See [Foo][].");
+    assertEquals("/** See {@linkplain Foo the foo}. */", classic("/// See [the foo][Foo]."));
+    assertEquals("/** See {@link Foo the foo}. */", classic("/// See [`the foo`][Foo]."));
+    assertEquals("/** See {@link Foo a&lt;b}. */", classic("/// See [`a<b`][Foo]."));
     assertEquals("/** See {@link #bar()}. */", classic("/// See [#bar()]."));
     assertEquals("/// See [#bar()].", md("/** See {@link #bar()}. */"));
   }
@@ -283,13 +285,26 @@ class DocStyleConverterTest {
   }
 
   @Test
-  void refusesLinkplain() {
+  void refusesLinkplainWithoutLabel() {
     assertTrue(refusedMd("/** See {@linkplain Foo}. */").contains("linkplain"));
   }
 
   @Test
-  void linkLabelsMayHoldCode() {
-    assertEquals("/// See [the `x`][Foo].", md("/** See {@link Foo the {@code x}}. */"));
+  void linkplainBecomesPlainLabel() {
+    assertEquals("/// See [the foo][Foo].", md("/** See {@linkplain Foo the foo}. */"));
+    assertEquals("/** See {@linkplain Foo the foo}. */", classic("/// See [the foo][Foo]."));
+  }
+
+  @Test
+  void linkLabelBecomesCodeSpan() {
+    assertEquals("/// See [`the foo`][Foo].", md("/** See {@link Foo the foo}. */"));
+    refusedMd("/** See {@link Foo the {@code x}}. */");
+    refusedMd("/** See {@link Foo a &lt; b}. */");
+  }
+
+  @Test
+  void linkplainLabelsMayHoldCode() {
+    assertEquals("/// See [the `x`][Foo].", md("/** See {@linkplain Foo the {@code x}}. */"));
   }
 
   @Test
@@ -362,7 +377,7 @@ class DocStyleConverterTest {
     refusedClassic("/// A [text](url with space).");
     refusedClassic("/// A [text]().");
     refusedClassic("/// A [text][not a ref!].");
-    refusedClassic("/// A [`x`][Foo].");
+    refusedClassic("/// A [`x{`][Foo].");
     refusedClassic("/// A `` ``.");
     refusedClassic("/// A `a { b`.");
     refusedClassic("/// A `a } b`.");

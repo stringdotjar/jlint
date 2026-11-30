@@ -9,6 +9,7 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
+import org.jspecify.annotations.Nullable;
 
 /**
  * Rewrites a Markdown documentation comment as classic Javadoc lines.
@@ -332,6 +333,23 @@ final class MarkdownToClassic {
     return close + k;
   }
 
+  private static @Nullable String singleCodeSpan(String label) {
+    String s = label.strip();
+    if (s.isEmpty() || s.charAt(0) != '`') {
+      return null;
+    }
+    int k = Markup.run(s, 0, '`');
+    int close = Markup.codeClose(s, 0, k);
+    if (close < 0 || close + k != s.length()) {
+      return null;
+    }
+    String content = s.substring(k, close).replace('\n', ' ');
+    if (content.length() >= 2 && content.startsWith(" ") && content.endsWith(" ") && !content.isBlank()) {
+      content = content.substring(1, content.length() - 1);
+    }
+    return content.isBlank() ? null : content;
+  }
+
   private static int link(String s, int i, StringBuilder sb) {
     if (i > 0 && s.charAt(i - 1) == '!') {
       throw new NotConvertible("Images cannot be converted.");
@@ -359,22 +377,29 @@ final class MarkdownToClassic {
         throw new NotConvertible("A reference link is not closed.");
       }
       String ref = s.substring(next + 1, r).strip();
-      boolean collapsed = ref.isEmpty();
-      if (collapsed) {
-        ref = inner.strip();
+      if (ref.isEmpty()) {
+        throw new NotConvertible("A collapsed reference link has no unambiguous classic form.");
       }
       if (!Markup.looksLikeRef(ref, false)) {
         throw new NotConvertible("The link reference '" + ref + "' is not a Java reference.");
       }
-      String label = inline(inner);
-      if (label.indexOf('{') >= 0) {
-        throw new NotConvertible("A link label holds an inline tag.");
+      String code = singleCodeSpan(inner);
+      if (code != null) {
+        if (code.indexOf('{') >= 0 || code.indexOf('}') >= 0) {
+          throw new NotConvertible("A link label holds braces.");
+        }
+        StringBuilder text = new StringBuilder();
+        for (int k = 0; k < code.length(); k++) {
+          html(code.charAt(k), text);
+        }
+        sb.append("{@link ").append(ref).append(' ').append(text).append('}');
+      } else {
+        String label = inline(inner);
+        if (label.indexOf('{') >= 0) {
+          throw new NotConvertible("A link label holds an inline tag.");
+        }
+        sb.append("{@linkplain ").append(ref).append(' ').append(label).append('}');
       }
-      sb.append("{@link ").append(ref);
-      if (!collapsed) {
-        sb.append(' ').append(label);
-      }
-      sb.append('}');
       return r + 1;
     }
     boolean definition = next < s.length() && s.charAt(next) == ':';

@@ -353,17 +353,20 @@ final class ClassicToMarkdown {
         }
         sb.append(text);
       }
-      case "linkplain" -> throw new NotConvertible("{@linkplain} has no unambiguous Markdown form.");
-      case "link" -> link(content, sb);
+      case "linkplain" -> link(content, false, sb);
+      case "link" -> link(content, true, sb);
       default -> sb.append(tag);
     }
   }
 
-  private static void link(String content, StringBuilder sb) {
+  private static void link(String content, boolean code, StringBuilder sb) {
     int refEnd = Markup.refEnd(content, 0, content.length());
     String ref = content.substring(0, refEnd);
     String label = content.substring(refEnd).strip();
     if (label.isEmpty()) {
+      if (!code) {
+        throw new NotConvertible("{@linkplain} without a label has no Markdown form.");
+      }
       if (!Markup.looksLikeRef(ref, true)) {
         throw new NotConvertible("The link target '" + ref + "' cannot be written as a Markdown reference.");
       }
@@ -373,8 +376,18 @@ final class ClassicToMarkdown {
     if (!Markup.looksLikeRef(ref, false)) {
       throw new NotConvertible("The link target '" + ref + "' cannot be written as a Markdown reference.");
     }
-    String text = inline(collapse(label));
-    if (text.indexOf('[') >= 0 || text.indexOf(']') >= 0) {
+    String text;
+    if (code) {
+      String plain = collapse(label);
+      if (plain.indexOf('{') >= 0 || plain.indexOf('<') >= 0 || plain.indexOf('&') >= 0) {
+        throw new NotConvertible("A {@link} label holds markup, which has no code-font Markdown form.");
+      }
+      text = codeSpan(plain);
+    } else {
+      text = inline(collapse(label));
+    }
+    if (!code && (text.indexOf('[') >= 0 || text.indexOf(']') >= 0)
+        || code && (label.indexOf('[') >= 0 || label.indexOf(']') >= 0)) {
       throw new NotConvertible("A link label holds brackets.");
     }
     sb.append('[').append(text).append("][").append(ref).append(']');

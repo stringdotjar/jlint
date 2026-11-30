@@ -18,14 +18,18 @@ import org.jspecify.annotations.Nullable;
  *
  * <p>Some projects want every comment as {@code ///} Markdown, others want classic Javadoc. This class does the
  * rewrite for a fix, and it is careful: a construct is translated only when the meaning stays exactly the same.
- * Anything else (headings, tables, nested lists, a stray asterisk that would become emphasis, a linkplain tag, and so on) makes the result a refusal with a reason, so a rule can skip the fix instead of
- * damaging the comment.
+ * Anything else (headings, tables, nested lists, a stray asterisk that would become emphasis, a label-less
+ * linkplain tag, and so on) makes the result a refusal with a reason, so a rule can skip the fix instead of damaging
+ * the comment.
  *
  * <p>Supported translations, classic on the left:
  *
  * <ul>
  *   <li>{@code {@code x}} and a Markdown code span;
- *   <li>{@code {@link Foo}} and {@code [Foo]}; {@code {@link Foo label}} and {@code [label][Foo]};
+ *   <li>{@code {@link Foo}} and {@code [Foo]}, both shown in code font;
+ *       {@code {@linkplain Foo label}} and {@code [label][Foo]}, both shown in the current font;
+ *       {@code {@link Foo label}} and {@code [`label`][Foo]}, both shown in code font (the forms follow the
+ *       Markdown documentation comment specification, JEP 467);
  *   <li>{@code <p>} paragraphs and blank-line paragraphs;
  *   <li>{@code <pre>{@code ...}</pre>} and a fenced code block (a fence info string such as {@code java} is dropped
  *       when converting back);
