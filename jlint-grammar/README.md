@@ -18,6 +18,9 @@ sentence is ambiguous, the rule stays quiet.
 
 ## Options
 
+The [rule reference](../docs/rules/README.md#grammar) has a generated page for each rule with every option, its
+default and examples. In short:
+
 | Rule                | Option               | Default                                    | Meaning                                                  |
 |---------------------|----------------------|--------------------------------------------|----------------------------------------------------------|
 | `repeated-word`     | `allow`              | `that that`, `had had`, `bye bye`, ...     | Pairs that may repeat.                                   |

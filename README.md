@@ -1,167 +1,134 @@
 # jlint
 
 jlint is a linter for Java source code, configured with a single YAML file. It runs as a Gradle plugin or as a
-standalone command-line tool, and checks style, structure, performance, documentation and the grammar of comments.
+standalone command-line tool, and checks style, structure, performance, documentation and the grammar of your
+comments.
 
-> **Status: pre-1.0.** The project is being built in the open. The public API, the configuration format and the rule
-> set may still change between releases.
+**Status: 1.0.0**, the first stable release.
 
-## Highlights
+## Why jlint
 
-- One `jlint.yml` per project, with presets (`jlint:recommended`, `jlint:strict`), per-path overrides and a generated
-  JSON Schema for editor completion.
-- Rules see the real javac syntax tree (through the public `com.sun.source` API), the raw source text, every comment
-  and the extracted prose of Javadoc and Markdown documentation comments.
-- Output as console text, JSON, SARIF 2.1.0 or GitHub Actions annotations.
-- Third-party rule sets plug in through a `ServiceLoader` interface, exactly like the built-in ones.
+- **One readable YAML file.** A `jlint.yml` with presets, per-path overrides and a generated JSON Schema, so your
+  editor completes rule ids and options and flags typos while you type.
+- **Rules other linters lack.** Field ordering by memory layout (`field-layout`), allocations and iterators in hot
+  paths (`hot-path-allocation`, `iterator-in-hot-path`), full support for `///` Markdown documentation comments next
+  to classic Javadoc, and spelling and grammar checks for comments (`spelling`, `article-agreement`, an optional
+  LanguageTool rule).
+- **Real syntax trees.** Rules see the javac syntax tree through the public `com.sun.source` API, the raw source
+  text, every comment and the extracted prose of documentation. Typed rules can also resolve symbols and types.
+- **Safe automatic fixes.** `jlint fix` and `./gradlew jlintFix` apply the fixes that rules offer, with a
+  `--dry-run` that prints a diff.
+- **Fits into CI.** Console, JSON, SARIF 2.1.0 and GitHub Actions annotation output, an incremental cache, and
+  baselines so a large code base can adopt jlint without fixing everything first.
+- **Extensible.** Third-party rule sets plug in through a `ServiceLoader` interface, exactly like the built-in ones.
 
-## Example configuration
+## Quick start with Gradle
+
+Apply the plugin to a Java project:
+
+```kotlin
+// build.gradle.kts
+plugins {
+  java
+  id("io.github.stringdotjar.jlint") version "1.0.0"
+}
+```
+
+Add a `jlint.yml` next to it (in the root project, or in the project itself):
 
 ```yaml
 extends:
   - jlint:recommended
 
-java: 25
-
-docs:
-  style: markdown
-  language: en-US
-
 rules:
-  line-length:
-    level: error
-    max: 120
+  naming: error
+  field-layout: warn
 
 overrides:
   - paths: ["src/test/**"]
     rules:
-      line-length: off
-
-exclude:
-  - "build/**"
+      missing-javadoc: off
 ```
 
-## Typed rules
+Then run the checks:
 
-Most rules only read the syntax tree. A few rules (`banned-apis`, `deprecated-usage`, `link-resolves` and
-`nullability-annotations`) need the compiler to resolve symbols and types, so they only run when typed analysis is
-enabled (`typed = true` in the Gradle plugin). Typed analysis starts from an empty class path plus the one you pass, so
-give it the compile class path of the sources. When the compiler reports errors while attributing, such as a missing
-dependency, the run continues, prints one note with the first few errors, and reports each location as a
-`jlint/typed-errors` finding (level `info`) so you know typed results may be incomplete there. A `banned-apis` entry that names a type or member the compiler
-cannot resolve is ignored, but the run prints one note that names it, so a typo does not go unnoticed.
+```sh
+./gradlew jlintCheck     # lint every source set; check depends on it too
+./gradlew jlintFix       # apply the safe fixes
+```
 
-## Gradle plugin
+The linter runs in a forked worker on the project's Java toolchain and needs Java 25 there; Gradle itself may run on
+Java 17 or newer. The `jlint { }` block sets the configuration file, typed analysis, the warning limit, the baseline
+and the reports:
 
 ```kotlin
-plugins {
-  java
-  id("io.github.stringdotjar.jlint") version "<version>"
-}
-
 jlint {
-  configFile = layout.projectDirectory.file("jlint.yml") // default: jlint.yml of the root, then project directory
-  toolVersion = "<version>"                              // default: the plugin's own version
-  typed = false                                          // true gives typed rules the compile classpath
+  configFile = layout.projectDirectory.file("jlint.yml") // default: jlint.yml of the root, then of the project
+  typed = false                                          // true runs the typed rules with the compile class path
   ignoreFailures = false
   maxWarnings = 10                                       // more warnings than this fail the build
   baseline = layout.projectDirectory.file("jlint-baseline.yml")
-  fixPasses = 10
   reports {
     console { required = true }
-    json { required = true; outputLocation = layout.buildDirectory.file("reports/jlint/jlint.json") }
+    json { required = true }
     sarif { required = true }
     github { required = true }                           // on by default when GITHUB_ACTIONS=true
   }
 }
 ```
 
-Tasks: `jlint<SourceSet>` (`jlintMain`, `jlintTest`) lint one source set and are cacheable; `jlintCheck` runs all of
-them and `check` depends on it. `jlintFix` / `jlintFix<SourceSet>` apply fixes (`--dry-run` prints a diff only), and
-`jlintBaseline` / `jlintBaseline<SourceSet>` record the current findings so that only new ones fail. The linter runs in
-a forked worker on the project's Java toolchain, with the `jlint` configuration as its class path; add third-party rule
-jars to that configuration (`dependencies { jlint("com.example:rules:1.0") }`). The plugin itself targets Java 17, so
-Gradle can run on an older JDK than the 25 the linter needs.
+The plugin adds `jlint<SourceSet>`, `jlintFix<SourceSet>` and `jlintBaseline<SourceSet>` tasks for each source set,
+plus `jlintCheck`, `jlintFix` and `jlintBaseline` for all of them. Third-party rule jars go into the `jlint`
+configuration: `dependencies { jlint("com.example:rules:1.0") }`.
 
-## Documentation and comment rules
+## Quick start with the command line
 
-The built-in documentation rules work the same for classic Javadoc comments and for `///` Markdown comments:
-
-| Rule                  | Checks                                                                                   | Fix |
-|-----------------------|------------------------------------------------------------------------------------------|-----|
-| `missing-javadoc`     | Visible declarations without a documentation comment (`scope`, `kinds`, `skip-overrides`, `skip-simple-accessors`). | no |
-| `doc-tags`            | `@param`, `@return` and `@throws` match the declaration; no unknown or duplicate tags.   | no |
-| `tag-order`           | Block tags follow the `order` option.                                                    | no |
-| `non-empty-tags`      | Block tags have a description.                                                           | no |
-| `summary-sentence`    | A one-sentence summary ending in a period (`forbidden-starts`, `single-sentence`).      | no |
-| `short-links`         | No fully qualified link targets (`allow-in`, `allow-packages`).                          | no |
-| `doc-style`           | Comments use the wanted style (`style`, default `docs.style`).                           | yes, when the conversion is lossless |
-| `ascii-prose`         | Plain ASCII and no hyphen as a sentence separator (`allow`, `include-strings`, `hyphen-separator`). | curly quotes, ellipsis |
-| `no-section-comments` | No divider comments such as `// ----` (`min-run`).                                       | no |
-| `comment-markup`      | No Markdown markup in plain comments.                                                    | no |
-| `method-parens`       | Methods declared in the file are written as `name()` in comments (`ignore`).             | no |
-| `banned-phrases`      | Configured phrases are avoided (`phrases`, `kinds`); does nothing until configured.      | no |
-| `spelling-locale`     | British or American spelling according to `docs.language`.                               | yes |
-
-`jlint:recommended` reports most of them as warnings (`comment-markup` and `method-parens` as info) and leaves
-`doc-style` and `banned-phrases` off; `jlint:strict` raises the warnings to errors.
-
-## Command line
-
-Download the release zip (`jlint-<version>.zip`) and put its `bin` directory on your `PATH`, or run the single jar
-directly with `java -jar jlint-cli-<version>-all.jar`. Both need Java 25 or newer; the `bin/jlint` and `bin/jlint.bat`
-wrappers print a clear error otherwise. The jar contains the engine, the built-in rules and the grammar rules. The
-optional LanguageTool rules are not inside it (they are large): add them, and any third-party rule jars, with
-`--rules-path`.
+Download `jlint-1.0.0.zip` from the releases page, unpack it and put its `bin` directory on your `PATH`. It needs
+Java 25 or newer. You can also run the single jar inside it directly with `java -jar jlint-cli-1.0.0-all.jar`.
 
 ```sh
-jlint init                                  # write a starter jlint.yml
-jlint check                                 # lint the current directory
-jlint check --changed                       # only files git reports as modified, added or untracked
-jlint check src --format json               # one report on stdout: console (default), json, sarif or github
-jlint check --report sarif=build/jlint.sarif --report json=build/jlint.json
-jlint check --max-warnings 0                # warnings fail the run too
-jlint fix --dry-run                         # print the diff of the safe fixes; exit 1 if there are any
-jlint fix --passes 5
-jlint baseline                              # record today's findings in jlint-baseline.yml
-jlint explain naming                        # options, defaults and examples of one rule
-jlint rules --format json                   # every rule
-jlint schema --output jlint.schema.json     # JSON Schema of jlint.yml for editor completion
+jlint init                      # write a commented starter jlint.yml
+jlint check                     # lint the current directory
+jlint check --changed           # only the files git reports as changed
+jlint fix --dry-run             # show the safe fixes as a diff
+jlint explain field-layout      # what a rule checks, its options and examples
+jlint rules                     # list every rule
+jlint schema --output jlint.schema.json
 ```
 
-Exit status: `0` when clean (or only warnings within `--max-warnings`), `1` when there are lint errors (or a dry
-run would change files), `2` for bad usage, an invalid configuration or an I/O problem.
+The exit status is `0` when the run is clean (or has only warnings within `--max-warnings`), `1` when there are
+errors, and `2` for bad usage, an invalid configuration or an I/O problem. Run `jlint <command> --help` for every
+option of a command.
 
-Global options work with every command: `--config <file>` (default: the closest `jlint.yml` or `jlint.yaml`,
-searching upward from the base directory), `--base-dir <dir>` (default: the current directory), `--cache-dir <dir>`
-and `--no-cache` (the default cache is `<base-dir>/build/jlint-cache` when a `build` directory exists, otherwise a
-per-project directory under the system temp directory), `--rules-path <jars>` (a jar, a directory of jars or a list
-separated by the path separator), `--quiet` and `--version`. Run `jlint <command> --help` for the options of a
-command.
+## Documentation
 
-Reports: every `--format` without a following `--output` is printed to stdout (one at most, console by default),
-`--output <file>` writes the `--format` just before it to a file, and `--report <format>=<file>` is shorthand for
-that pair. For the typed rules pass `--typed`, or just `--classpath <path-list>` (which implies it), and
-`--release <n>`. `--rule <id>` (repeatable) runs only the named rules, still using their configured options.
+- [Rule reference](docs/rules/README.md): every rule with its options, defaults, configuration snippet and examples.
+- [Configuration](docs/configuration.md): every key of `jlint.yml`, path patterns, suppressions and editor
+  completion.
+- [Presets](docs/presets.md): what `jlint:recommended` and `jlint:strict` turn on.
+- [JSON Schema](docs/jlint.schema.json) of `jlint.yml` for editors.
+
+These pages are generated from the rule metadata by `./gradlew generateDocs`, and the build fails when they are out
+of date, so they always match the code. A full handbook is planned.
 
 ## Modules
 
-| Module               | Purpose                                                                         |
-|----------------------|---------------------------------------------------------------------------------|
-| `jlint-api`          | The contract rules and tools are written against: rules, findings, fixes, prose. |
-| `jlint-config`       | Loads, validates and merges `jlint.yml`; generates the JSON Schema.             |
-| `jlint-doc`          | Parses Javadoc and Markdown comments, extracts prose, converts between styles. |
-| `jlint-engine`       | Parses sources with javac and runs the configured rules.                       |
-| `jlint-rules`        | The built-in rule set.                                                          |
-| `jlint-grammar`      | Lightweight grammar and spelling rules for comments.                           |
-| `jlint-languagetool` | Optional grammar rules backed by LanguageTool.                                 |
-| `jlint-report`       | Console, JSON, SARIF and GitHub Actions reporters.                             |
-| `jlint-cli`          | The `jlint` command.                                                            |
-| `jlint-gradle`       | The `io.github.stringdotjar.jlint` Gradle plugin.                              |
-| `jlint-gradle-worker`| Runs the linter inside the forked worker process of the Gradle plugin.         |
-| `jlint-docs`         | Generates the rule reference documentation.                                     |
+| Module                | Purpose                                                                            |
+|-----------------------|------------------------------------------------------------------------------------|
+| `jlint-api`           | The contract rules and tools are written against: rules, findings, fixes, prose.   |
+| `jlint-config`        | Loads, validates and merges `jlint.yml`; generates the JSON Schema.                |
+| `jlint-doc`           | Parses Javadoc and Markdown comments, extracts prose, converts between styles.     |
+| `jlint-engine`        | Parses sources with javac and runs the configured rules.                           |
+| `jlint-rules`         | The built-in rule set.                                                             |
+| `jlint-grammar`       | Lightweight grammar and spelling rules for comments ([details](jlint-grammar/README.md)). |
+| `jlint-languagetool`  | Optional grammar rule backed by LanguageTool ([details](jlint-languagetool/README.md)).   |
+| `jlint-report`        | Console, JSON, SARIF and GitHub Actions reporters.                                 |
+| `jlint-cli`           | The `jlint` command.                                                               |
+| `jlint-gradle`        | The `io.github.stringdotjar.jlint` Gradle plugin.                                  |
+| `jlint-gradle-worker` | Runs the linter inside the forked worker process of the Gradle plugin.             |
+| `jlint-docs`          | Generates the reference documentation in `docs/`.                                  |
 
-## Building
+## Building from source
 
 jlint needs JDK 25. With `JAVA_HOME` pointing at a JDK 25 installation, run:
 
@@ -170,8 +137,11 @@ jlint needs JDK 25. With `JAVA_HOME` pointing at a JDK 25 installation, run:
 ```
 
 This compiles every module, runs the tests, checks that the combined test coverage stays at or above 70% of lines
-and 60% of branches, builds the Javadoc with every lint check turned on, and lints jlint's own sources with jlint
-(`./gradlew jlintSelf`, configured by the `jlint.yml` in the repository root).
+and 60% of branches, builds the Javadoc with every lint check turned on, checks that `docs/` is current, and lints
+jlint's own sources with jlint (`./gradlew jlintSelf`). After changing rule metadata, run `./gradlew generateDocs`
+and commit the updated `docs/`. The command-line zip is built by `./gradlew :jlint-cli:cliZip`.
+
+Contributors should read [AGENTS.md](AGENTS.md), which holds the code style and project rules.
 
 ## License
 

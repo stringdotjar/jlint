@@ -11,8 +11,8 @@ opt in.
 ## Enable it
 
 1. Put the module and LanguageTool on the class path of the linter.
-   - Gradle: `dependencies { jlint("io.github.stringdotjar.jlint:jlint-languagetool:<version>") }` (the `jlint` configuration holds the
-     rule jars of the plugin).
+   - Gradle: nothing to do. The plugin reads `jlint.yml` and adds the module to its `jlint` configuration by
+     itself when `grammar.languagetool.enabled` is `true`.
    - Command line: pass every jar (the module and its dependencies, in a folder or separated by the path separator)
      with `jlint check --rules-path <jars>`. The preset fragments of the module are picked up from those jars too.
 2. Switch it on in `jlint.yml`:
@@ -28,6 +28,8 @@ opt in.
 Without `grammar.languagetool.enabled: true` the rule returns at once, so having the jar around is harmless. Only
 English is supported; for another language the rule does nothing. The presets add `languagetool: warn`
 (`recommended`) and `languagetool: error` (`strict`).
+
+The [rule page](../docs/rules/languagetool.md) lists every option with its default and examples.
 
 ## What it costs
 

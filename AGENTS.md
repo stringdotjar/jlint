@@ -20,7 +20,7 @@ docs, tests, resources, commit messages.
 | `jlint-languagetool` | `languagetool`                             | grammar (and LanguageTool)       |
 | `jlint-cli`          | `cli`                                      | engine, report, rules, grammar   |
 | `jlint-gradle`       | `gradle`                                   | engine, report, rules, grammar   |
-| `jlint-docs`         | `docs`                                     | api, config, rules, grammar      |
+| `jlint-docs`         | `docs`                                     | api, config; every rule module   |
 
 Dependency rules:
 
@@ -112,6 +112,9 @@ Order fields by alignment tier first, then by modifier:
   ```
 
 - When a change affects public behavior, update `README.md` or other Markdown docs in the same change.
+- `docs/` is generated from code by `./gradlew generateDocs` (rule pages, presets, configuration reference and
+  schema). Never edit it by hand: change the rule metadata or the template in `jlint-docs`, regenerate and commit.
+  `check` fails while `docs/` is out of date.
 
 ## Key API decisions
 
