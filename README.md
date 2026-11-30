@@ -47,6 +47,9 @@ pluginManagement {
 }
 ```
 
+The plugin downloads the linter itself from the repositories of the project, so the project also needs
+`mavenCentral()` in its `repositories { }` block.
+
 Add a `jlint.yml` next to it (in the root project, or in the project itself):
 
 ```yaml
