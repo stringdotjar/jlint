@@ -1,0 +1,201 @@
+/*
+ * Copyright (c) 2026 stringdotjar
+ *
+ * Licensed under the MIT License. See LICENSE in the project root.
+ */
+package io.github.stringdotjar.jlint.api;
+
+import com.sun.source.tree.CompilationUnitTree;
+import com.sun.source.tree.Tree;
+import com.sun.source.util.DocTrees;
+import com.sun.source.util.SourcePositions;
+import java.nio.file.Path;
+import java.util.List;
+import java.util.Optional;
+import org.jspecify.annotations.Nullable;
+
+/**
+ * Everything a rule may read about the file being checked, plus the way to report findings.
+ *
+ * <p>The engine creates one context per rule and file. It is only valid during the call to
+ * {@link Rule#start(RuleContext)} and the life of the {@link FileCheck} that call returns, and it must only be used
+ * from the thread that called {@code start}.
+ *
+ * <p>All offsets are zero-based indexes into {@link #source()} counted in UTF-16 code units. Findings are reported
+ * with the level configured for this rule and file; a rule never chooses its own level.
+ */
+public interface RuleContext {
+
+  /**
+   * Returns the metadata of the rule this context belongs to.
+   *
+   * @return the rule metadata
+   */
+  RuleMeta meta();
+
+  /**
+   * Returns the path of the file being checked, as given to the engine.
+   *
+   * @return the file path
+   */
+  Path file();
+
+  /**
+   * Returns the complete source text of the file.
+   *
+   * @return the source text
+   */
+  String source();
+
+  /**
+   * Returns the line index of {@link #source()}, for converting offsets to lines and columns.
+   *
+   * @return the line index
+   */
+  LineIndex lines();
+
+  /**
+   * Returns the parsed syntax tree of the file.
+   *
+   * @return the compilation unit
+   */
+  CompilationUnitTree compilationUnit();
+
+  /**
+   * Returns the source positions of tree nodes in {@link #compilationUnit()}.
+   *
+   * @return the source positions
+   */
+  SourcePositions positions();
+
+  /**
+   * Returns the javac tree utilities for the compilation, including documentation comment trees.
+   *
+   * <p>The engine always provides this when it parsed the file with javac, which the standard engine always does.
+   * Tools that build contexts from another parser may return an empty optional. Even when present, symbol and type
+   * lookups only give useful answers when {@link #typed()} is {@code true}.
+   *
+   * @return the tree utilities, or an empty optional if they are not available
+   */
+  Optional<DocTrees> trees();
+
+  /**
+   * Tells whether the compilation unit was attributed, so that symbols and types can be resolved.
+   *
+   * <p>{@link Tier#TYPED} rules are only started when this is {@code true}, so they may rely on it.
+   *
+   * @return {@code true} if symbol and type information is available
+   */
+  boolean typed();
+
+  /**
+   * Returns every comment in the file, in source order.
+   *
+   * @return the comments, as produced by {@link CommentScanner}
+   */
+  List<SourceComment> comments();
+
+  /**
+   * Returns the prose extracted from every comment and documentation comment, in source order.
+   *
+   * @return the prose pieces
+   */
+  List<Prose> prose();
+
+  /**
+   * Returns the configured options of this rule for this file.
+   *
+   * @return the options, with defaults filled in
+   */
+  RuleOptions options();
+
+  /**
+   * Returns the configured level of this rule for this file.
+   *
+   * @return the level, never {@link Level#OFF}
+   */
+  Level level();
+
+  /**
+   * Returns the project-wide settings.
+   *
+   * @return the settings
+   */
+  LintSettings settings();
+
+  /**
+   * Reports a finding over a range of the source.
+   *
+   * @param message a sentence describing the problem
+   * @param start the offset of the first character of the problem
+   * @param end the offset just after the last character of the problem
+   * @param fix an automatic correction, or {@code null}
+   * @throws IllegalArgumentException if the range is invalid or outside the source, or the message is blank
+   */
+  void report(String message, int start, int end, @Nullable Fix fix);
+
+  /**
+   * Reports a finding over a range of the source, without a fix.
+   *
+   * @param message a sentence describing the problem
+   * @param start the offset of the first character of the problem
+   * @param end the offset just after the last character of the problem
+   * @throws IllegalArgumentException if the range is invalid or outside the source, or the message is blank
+   */
+  default void report(String message, int start, int end) {
+    report(message, start, end, null);
+  }
+
+  /**
+   * Reports a finding covering a tree node, without a fix.
+   *
+   * @param message a sentence describing the problem
+   * @param tree the node the problem is about
+   * @throws IllegalArgumentException if the node has no source position or the message is blank
+   */
+  default void report(String message, Tree tree) {
+    report(message, tree, null);
+  }
+
+  /**
+   * Reports a finding covering a tree node.
+   *
+   * @param message a sentence describing the problem
+   * @param tree the node the problem is about
+   * @param fix an automatic correction, or {@code null}
+   * @throws IllegalArgumentException if the node has no source position or the message is blank
+   */
+  default void report(String message, Tree tree, @Nullable Fix fix) {
+    report(message, startOf(tree), endOf(tree), fix);
+  }
+
+  /**
+   * Returns the start offset of a tree node.
+   *
+   * @param tree a node of {@link #compilationUnit()}
+   * @return the offset of the node's first character
+   * @throws IllegalArgumentException if the node has no source position, which happens for synthetic nodes
+   */
+  default int startOf(Tree tree) {
+    long position = positions().getStartPosition(compilationUnit(), tree);
+    if (position < 0) {
+      throw new IllegalArgumentException("Tree node " + tree.getKind() + " has no source position.");
+    }
+    return (int) position;
+  }
+
+  /**
+   * Returns the end offset of a tree node.
+   *
+   * @param tree a node of {@link #compilationUnit()}
+   * @return the offset just after the node's last character
+   * @throws IllegalArgumentException if the node has no source position, which happens for synthetic nodes
+   */
+  default int endOf(Tree tree) {
+    long position = positions().getEndPosition(compilationUnit(), tree);
+    if (position < 0) {
+      throw new IllegalArgumentException("Tree node " + tree.getKind() + " has no end position.");
+    }
+    return (int) position;
+  }
+}
