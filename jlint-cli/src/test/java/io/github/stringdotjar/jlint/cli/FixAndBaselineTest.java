@@ -1,0 +1,110 @@
+/*
+ * Copyright (c) 2026 stringdotjar
+ *
+ * Licensed under the MIT License. See LICENSE in the project root.
+ */
+package io.github.stringdotjar.jlint.cli;
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+
+import java.io.IOException;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.io.TempDir;
+
+class FixAndBaselineTest {
+
+  @TempDir
+  Path dir;
+
+  Project project;
+
+  @BeforeEach
+  void setUp() throws IOException {
+    project = new Project(dir);
+    project.write("src/A.java", "class A { // TODO\n}\n");
+  }
+
+  @Test
+  void fixAppliesSafeFixes() throws IOException {
+    Project.Result result = project.run("fix", "--no-cache", "src");
+    assertEquals(0, result.status());
+    assertTrue(result.err().contains("Applied 1 fixes (0 skipped) in 1 files"));
+    assertTrue(project.read("src/A.java").contains("// DONE"));
+  }
+
+  @Test
+  void quietHidesTheCounts() throws IOException {
+    Project.Result result = project.run("fix", "--quiet", "--no-cache", "src");
+    assertEquals(0, result.status());
+    assertEquals("", result.err());
+  }
+
+  @Test
+  void dryRunPrintsADiffAndExitsOne() throws IOException {
+    Project.Result result = project.run("fix", "--dry-run", "--passes", "2", "--no-cache", "src");
+    assertEquals(1, result.status());
+    assertTrue(result.out().contains("-class A { // TODO"));
+    assertTrue(result.out().contains("+class A { // DONE"));
+    assertTrue(result.err().contains("Would apply 1 fixes"));
+    assertTrue(project.read("src/A.java").contains("TODO"));
+  }
+
+  @Test
+  void dryRunWithNothingToDoExitsZero() throws IOException {
+    project.write("src/A.java", "class A {}\n");
+    Project.Result result = project.run("fix", "--dry-run", "--no-cache", "src");
+    assertEquals(0, result.status());
+    assertEquals("", result.out());
+  }
+
+  @Test
+  void remainingFindingsAreReportedAndErrorsFail() throws IOException {
+    project.write("src/A.java", "class A { // FIXME\n}\n");
+    project.write("jlint.yml", "extends: []\nrules:\n  fixture/no-fixme: error\n");
+    Project.Result result = project.run("fix", "--no-cache", "src");
+    assertEquals(1, result.status());
+    assertTrue(result.out().contains("[fixture/no-fixme]"));
+  }
+
+  @Test
+  void fixHonorsTheRuleSelection() throws IOException {
+    Project.Result result = project.run("fix", "--rule", "fixture/no-fixme", "--no-cache", "src");
+    assertEquals(0, result.status());
+    assertTrue(project.read("src/A.java").contains("TODO"));
+  }
+
+  @Test
+  void invalidPassesAreUsageErrors() {
+    assertEquals(2, project.run("fix", "--passes", "zero").status());
+    assertEquals(2, project.run("fix", "--passes", "0").status());
+  }
+
+  @Test
+  void baselineWritesTheDefaultFile() throws IOException {
+    Project.Result result = project.run("baseline", "--no-cache", "src");
+    assertEquals(0, result.status());
+    assertTrue(result.err().contains("Wrote 1 baseline entries"));
+    assertTrue(project.read("jlint-baseline.yml").contains("fixture/no-todo"));
+  }
+
+  @Test
+  void baselineUsesTheConfiguredFileAndOutputOverridesIt() throws IOException {
+    project.write("jlint.yml", Project.CONFIG + "baseline: ignored/b.yml\n");
+    assertEquals(0, project.run("baseline", "--no-cache", "src").status());
+    assertTrue(Files.exists(dir.resolve("ignored/b.yml")));
+    assertEquals(0, project.run("baseline", "--no-cache", "--output", "other.yml", "src").status());
+    assertTrue(Files.exists(dir.resolve("other.yml")));
+    assertEquals(0, project.check("src").status());
+  }
+
+  @Test
+  void baselineFollowsTheRuleSelection() throws IOException {
+    assertEquals(0, project.run("baseline", "--no-cache", "--rule", "fixture/no-fixme", "src").status());
+    assertFalse(project.read("jlint-baseline.yml").contains("fixture/no-todo"));
+  }
+}
