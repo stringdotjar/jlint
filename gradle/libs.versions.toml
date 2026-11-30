@@ -1,5 +1,6 @@
 [versions]
 jacoco = "0.8.16"
+pluginPublish = "2.2.1"
 jspecify = "1.0.0"
 junit = "6.0.3"
 languagetool = "6.8"
@@ -18,4 +19,5 @@ snakeyaml-engine = { module = "org.snakeyaml:snakeyaml-engine", version.ref = "s
 vanniktech-publish-plugin = { module = "com.vanniktech:gradle-maven-publish-plugin", version.ref = "vanniktech" }
 
 [plugins]
+pluginPublish = { id = "com.gradle.plugin-publish", version.ref = "pluginPublish" }
 shadow = { id = "com.gradleup.shadow", version.ref = "shadow" }

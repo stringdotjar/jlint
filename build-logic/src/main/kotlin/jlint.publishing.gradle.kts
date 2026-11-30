@@ -14,28 +14,11 @@ mavenPublishing {
 
   coordinates(project.group.toString(), project.name, project.version.toString())
 
+  // The license, developer and SCM entries come from the POM_* properties in gradle.properties, which the
+  // publishing plugin reads by itself. Only the name and the per-module description are set here.
   pom {
     name = project.name
-    description = providers.gradleProperty("POM_DESCRIPTION")
-    url = providers.gradleProperty("POM_URL")
-    licenses {
-      license {
-        name = providers.gradleProperty("POM_LICENSE_NAME")
-        url = providers.gradleProperty("POM_LICENSE_URL")
-        distribution = "repo"
-      }
-    }
-    developers {
-      developer {
-        id = providers.gradleProperty("POM_DEVELOPER_ID")
-        name = providers.gradleProperty("POM_DEVELOPER_NAME")
-      }
-    }
-    scm {
-      url = providers.gradleProperty("POM_SCM_URL")
-      connection = providers.gradleProperty("POM_SCM_CONNECTION")
-      developerConnection = providers.gradleProperty("POM_SCM_DEV_CONNECTION")
-    }
+    description = providers.provider { project.description ?: providers.gradleProperty("POM_DESCRIPTION").orNull }
   }
 }
 

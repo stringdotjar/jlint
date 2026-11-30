@@ -1,5 +1,6 @@
 plugins {
   id("jlint.gradle-plugin")
+  alias(libs.plugins.pluginPublish)
 }
 
 description = "The jlint Gradle plugin."
