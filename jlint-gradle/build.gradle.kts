@@ -4,11 +4,44 @@ plugins {
 
 description = "The jlint Gradle plugin."
 
+val generatedVersion = layout.buildDirectory.dir("generated/version")
+
+val writeVersion = tasks.register<WriteProperties>("writeVersion") {
+  destinationFile = generatedVersion.map { it.file("io/github/stringdotjar/jlint/gradle/version.properties") }
+  property("version", project.version.toString())
+}
+
+sourceSets.main {
+  resources.srcDir(writeVersion.map { generatedVersion })
+}
+
+tasks.named<JavaCompile>("compileJava") {
+  // The plugin loads on the Gradle daemon, which may run an older JDK than the 25 that runs the linter.
+  options.release = 17
+}
+
+val testRepoModules = listOf(
+  ":jlint-api",
+  ":jlint-config",
+  ":jlint-doc",
+  ":jlint-engine",
+  ":jlint-report",
+  ":jlint-rules",
+  ":jlint-grammar",
+  ":jlint-gradle-worker",
+)
+
 dependencies {
-  implementation(project(":jlint-engine"))
-  implementation(project(":jlint-report"))
-  implementation(project(":jlint-rules"))
-  implementation(project(":jlint-grammar"))
+  implementation(libs.snakeyaml.engine)
+  testImplementation(project(":jlint-api"))
+  testImplementation(gradleTestKit())
+}
+
+tasks.test {
+  dependsOn(testRepoModules.map { "$it:publishAllPublicationsToTestRepoRepository" })
+  systemProperty("jlint.testRepo", rootProject.layout.buildDirectory.dir("test-repo").get().asFile.absolutePath)
+  systemProperty("jlint.version", project.version.toString())
+  maxHeapSize = "512m"
 }
 
 gradlePlugin {
