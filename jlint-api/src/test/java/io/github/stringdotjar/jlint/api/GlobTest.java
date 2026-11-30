@@ -3,7 +3,7 @@
  *
  * Licensed under the MIT License. See LICENSE in the project root.
  */
-package io.github.stringdotjar.jlint.config;
+package io.github.stringdotjar.jlint.api;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
@@ -11,6 +11,8 @@ import static org.junit.jupiter.api.Assertions.assertNotEquals;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
+import java.nio.file.Path;
+import java.util.List;
 import org.junit.jupiter.api.Test;
 
 class GlobTest {
@@ -79,5 +81,13 @@ class GlobTest {
     assertNotEquals(Glob.compile("a/*"), "a/*");
     assertEquals("a/*", Glob.compile("a/*").toString());
     assertEquals("./a", Glob.compile("./a").pattern());
+  }
+
+  @Test
+  void fileMatchingAcceptsTrailingParts() {
+    assertTrue(Glob.compile("src/test/**").matchesFile(Path.of("/p/src/test/java/A.java")));
+    assertTrue(Glob.matchesAny(List.of("x", "**/package-info.java"), Path.of("/p/a/package-info.java")));
+    assertFalse(Glob.matchesAny(List.of("*.java"), Path.of("a/b/A.kt")));
+    assertFalse(Glob.matchesAny(List.of(), Path.of("A.java")));
   }
 }

@@ -10,14 +10,13 @@ import com.sun.source.util.TreePath;
 import io.github.stringdotjar.jlint.api.Category;
 import io.github.stringdotjar.jlint.api.CodeExample;
 import io.github.stringdotjar.jlint.api.FileCheck;
+import io.github.stringdotjar.jlint.api.Glob;
 import io.github.stringdotjar.jlint.api.Level;
 import io.github.stringdotjar.jlint.api.OptionSpec;
 import io.github.stringdotjar.jlint.api.Rule;
 import io.github.stringdotjar.jlint.api.RuleContext;
 import io.github.stringdotjar.jlint.api.RuleMeta;
 import io.github.stringdotjar.jlint.api.Tier;
-import io.github.stringdotjar.jlint.rules.code.PathGlob;
-import java.util.ArrayList;
 import java.util.List;
 import java.util.function.Supplier;
 import javax.lang.model.element.Element;
@@ -127,11 +126,7 @@ public final class BannedApisRule implements Rule {
     if (apis.isEmpty() || !ctx.typed() || ctx.elements().isEmpty() || ctx.types().isEmpty()) {
       return null;
     }
-    List<PathGlob> allowed = new ArrayList<>();
-    for (String glob : ctx.options().stringList("allow-in")) {
-      allowed.add(PathGlob.compile(glob));
-    }
-    if (PathGlob.matchesAny(allowed, ctx.file())) {
+    if (Glob.matchesAny(ctx.options().stringList("allow-in"), ctx.file())) {
       return null;
     }
     ApiSet set = new ApiSet(apis, ctx.elements().get(), ctx.types().get());

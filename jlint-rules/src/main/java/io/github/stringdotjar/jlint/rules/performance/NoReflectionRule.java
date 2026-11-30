@@ -14,13 +14,13 @@ import com.sun.source.util.TreeScanner;
 import io.github.stringdotjar.jlint.api.Category;
 import io.github.stringdotjar.jlint.api.CodeExample;
 import io.github.stringdotjar.jlint.api.FileCheck;
+import io.github.stringdotjar.jlint.api.Glob;
 import io.github.stringdotjar.jlint.api.Level;
 import io.github.stringdotjar.jlint.api.OptionSpec;
 import io.github.stringdotjar.jlint.api.Rule;
 import io.github.stringdotjar.jlint.api.RuleContext;
 import io.github.stringdotjar.jlint.api.RuleMeta;
 import io.github.stringdotjar.jlint.api.Tier;
-import io.github.stringdotjar.jlint.rules.structure.FileGlob;
 import java.util.List;
 import java.util.Set;
 import org.jspecify.annotations.Nullable;
@@ -102,7 +102,7 @@ public final class NoReflectionRule implements Rule {
 
   @Override
   public @Nullable FileCheck start(RuleContext ctx) {
-    if (FileGlob.matchesAny(ctx.options().stringList("allow-in"), ctx.file())) {
+    if (Glob.matchesAny(ctx.options().stringList("allow-in"), ctx.file())) {
       return null;
     }
     return new FileCheck() {

@@ -5,6 +5,7 @@
  */
 package io.github.stringdotjar.jlint.config;
 
+import io.github.stringdotjar.jlint.api.Glob;
 import io.github.stringdotjar.jlint.api.Level;
 import io.github.stringdotjar.jlint.api.LintSettings;
 import io.github.stringdotjar.jlint.api.RuleMeta;

@@ -5,6 +5,7 @@
  */
 package io.github.stringdotjar.jlint.config;
 
+import io.github.stringdotjar.jlint.api.Glob;
 import java.util.List;
 import java.util.Map;
 

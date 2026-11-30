@@ -9,6 +9,7 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
+import io.github.stringdotjar.jlint.api.Glob;
 import io.github.stringdotjar.jlint.api.RuleProvider;
 import java.nio.file.Path;
 import java.util.List;
@@ -42,13 +43,13 @@ class StructureRuleProviderTest {
 
   @Test
   void fileGlobMatchesPathsAndTrailingParts() {
-    assertTrue(FileGlob.matchesAny(List.of("**/package-info.java"), Path.of("/p/src/a/package-info.java")));
-    assertTrue(FileGlob.matchesAny(List.of("src/test/**"), Path.of("/p/src/test/java/A.java")));
-    assertTrue(FileGlob.matchesAny(List.of("*.java"), Path.of("A.java")));
-    assertTrue(FileGlob.matchesAny(List.of("A?.java"), Path.of("Ab.java")));
-    assertFalse(FileGlob.matchesAny(List.of("*.java"), Path.of("a/b/A.kt")));
-    assertFalse(FileGlob.matchesAny(List.of("A?.java"), Path.of("A/.java")));
-    assertFalse(FileGlob.matchesAny(List.of(), Path.of("A.java")));
-    assertTrue(FileGlob.compile("a/**").matches("a/b/c"));
+    assertTrue(Glob.matchesAny(List.of("**/package-info.java"), Path.of("/p/src/a/package-info.java")));
+    assertTrue(Glob.matchesAny(List.of("src/test/**"), Path.of("/p/src/test/java/A.java")));
+    assertTrue(Glob.matchesAny(List.of("*.java"), Path.of("A.java")));
+    assertTrue(Glob.matchesAny(List.of("A?.java"), Path.of("Ab.java")));
+    assertFalse(Glob.matchesAny(List.of("*.java"), Path.of("a/b/A.kt")));
+    assertFalse(Glob.matchesAny(List.of("A?.java"), Path.of("A/.java")));
+    assertFalse(Glob.matchesAny(List.of(), Path.of("A.java")));
+    assertTrue(Glob.compile("a/**").matches("a/b/c"));
   }
 }

@@ -9,6 +9,7 @@ import io.github.stringdotjar.jlint.api.Category;
 import io.github.stringdotjar.jlint.api.CodeExample;
 import io.github.stringdotjar.jlint.api.FileCheck;
 import io.github.stringdotjar.jlint.api.Fix;
+import io.github.stringdotjar.jlint.api.Glob;
 import io.github.stringdotjar.jlint.api.Level;
 import io.github.stringdotjar.jlint.api.OptionSpec;
 import io.github.stringdotjar.jlint.api.Rule;
@@ -85,7 +86,7 @@ public final class CopyrightHeaderRule implements Rule {
   @Override
   public @Nullable FileCheck start(RuleContext ctx) {
     String template = ctx.options().string("template").strip();
-    if (template.isEmpty() || FileGlob.matchesAny(ctx.options().stringList("skip"), ctx.file())) {
+    if (template.isEmpty() || Glob.matchesAny(ctx.options().stringList("skip"), ctx.file())) {
       return null;
     }
     Pattern pattern = compile(template);

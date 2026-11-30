@@ -3,14 +3,17 @@
  *
  * Licensed under the MIT License. See LICENSE in the project root.
  */
-package io.github.stringdotjar.jlint.config;
+package io.github.stringdotjar.jlint.api;
 
+import java.nio.file.Path;
+import java.util.List;
 import java.util.regex.Pattern;
 import java.util.regex.PatternSyntaxException;
 import org.jspecify.annotations.Nullable;
 
 /**
- * A file path pattern, as used by {@code exclude:} and {@code overrides:} in the configuration.
+ * A file path pattern, as used by {@code exclude:} and {@code overrides:} in the configuration and by rule options
+ * that list files, such as {@code allow-in}.
  *
  * <p>Patterns are matched against paths relative to the directory of the configuration file, always written with
  * forward slashes, such as {@code src/main/java/Foo.java}. The syntax is:
@@ -29,6 +32,10 @@ import org.jspecify.annotations.Nullable;
  * <p>A leading {@code ./} or {@code /} is ignored, because patterns are always relative. A pattern must match the
  * whole path; there is no implicit "anywhere in the tree" rule, so use {@code **}{@code /} for that. Instances are
  * immutable and safe to share between threads.
+ *
+ * <p>{@link #matches(String)} needs the whole path. Rules that receive an absolute file path use
+ * {@link #matchesFile(Path)} or {@link #matchesAny(List, Path)} instead, which also accept a match against any
+ * trailing part of the path that starts after a slash, so {@code src/test/**} works wherever the project is stored.
  */
 public final class Glob {
 
@@ -66,6 +73,23 @@ public final class Glob {
   }
 
   /**
+   * Tells whether any of the patterns matches a file, as {@link #matchesFile(Path)} does.
+   *
+   * @param patterns the glob patterns as written in the configuration
+   * @param file the file to test
+   * @return {@code true} if at least one pattern matches
+   * @throws IllegalArgumentException if a pattern is invalid
+   */
+  public static boolean matchesAny(List<String> patterns, Path file) {
+    for (String pattern : patterns) {
+      if (compile(pattern).matchesFile(file)) {
+        return true;
+      }
+    }
+    return false;
+  }
+
+  /**
    * Tells whether a relative path matches this pattern.
    *
    * @param relativePath the path relative to the configuration directory, with forward slashes
@@ -73,6 +97,25 @@ public final class Glob {
    */
   public boolean matches(String relativePath) {
     return regex.matcher(relativePath).matches();
+  }
+
+  /**
+   * Tells whether this pattern matches a file, either as a whole or by a trailing part of its path.
+   *
+   * @param file the file; backslashes are read as slashes
+   * @return {@code true} if the whole path, or a part of it that starts after a slash, matches
+   */
+  public boolean matchesFile(Path file) {
+    String path = file.toString().replace('\\', '/');
+    if (regex.matcher(path).matches()) {
+      return true;
+    }
+    for (int slash = path.indexOf('/'); slash >= 0; slash = path.indexOf('/', slash + 1)) {
+      if (regex.matcher(path.substring(slash + 1)).matches()) {
+        return true;
+      }
+    }
+    return false;
   }
 
   @Override

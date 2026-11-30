@@ -13,13 +13,13 @@ import com.sun.source.util.TreePath;
 import io.github.stringdotjar.jlint.api.Category;
 import io.github.stringdotjar.jlint.api.CodeExample;
 import io.github.stringdotjar.jlint.api.FileCheck;
+import io.github.stringdotjar.jlint.api.Glob;
 import io.github.stringdotjar.jlint.api.Level;
 import io.github.stringdotjar.jlint.api.OptionSpec;
 import io.github.stringdotjar.jlint.api.Rule;
 import io.github.stringdotjar.jlint.api.RuleContext;
 import io.github.stringdotjar.jlint.api.RuleMeta;
 import io.github.stringdotjar.jlint.api.Tier;
-import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
@@ -102,11 +102,7 @@ public final class BannedTypesRule implements Rule {
     if (types.isEmpty()) {
       return null;
     }
-    List<PathGlob> allowed = new ArrayList<>();
-    for (String glob : ctx.options().stringList("allow-in")) {
-      allowed.add(PathGlob.compile(glob));
-    }
-    if (PathGlob.matchesAny(allowed, ctx.file())) {
+    if (Glob.matchesAny(ctx.options().stringList("allow-in"), ctx.file())) {
       return null;
     }
     return new Check(ctx, new HashSet<>(types), ctx.options().string("message"));
