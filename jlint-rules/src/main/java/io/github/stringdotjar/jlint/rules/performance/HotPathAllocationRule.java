@@ -31,10 +31,13 @@ import io.github.stringdotjar.jlint.api.Category;
 import io.github.stringdotjar.jlint.api.CodeExample;
 import io.github.stringdotjar.jlint.api.FileCheck;
 import io.github.stringdotjar.jlint.api.Level;
+import io.github.stringdotjar.jlint.api.OptionException;
+import io.github.stringdotjar.jlint.api.OptionProblem;
 import io.github.stringdotjar.jlint.api.OptionSpec;
 import io.github.stringdotjar.jlint.api.Rule;
 import io.github.stringdotjar.jlint.api.RuleContext;
 import io.github.stringdotjar.jlint.api.RuleMeta;
+import io.github.stringdotjar.jlint.api.RuleOptions;
 import io.github.stringdotjar.jlint.api.Tier;
 import java.util.ArrayDeque;
 import java.util.ArrayList;
@@ -157,15 +160,13 @@ public final class HotPathAllocationRule implements Rule {
   }
 
   @Override
+  public List<OptionProblem> validate(RuleOptions options) {
+    return OptionProblem.collect(() -> checks(options));
+  }
+
+  @Override
   public FileCheck start(RuleContext ctx) {
-    Set<String> checks = new HashSet<>();
-    for (String check : ctx.options().stringList("checks")) {
-      if (!CHECKS.contains(check)) {
-        throw new IllegalArgumentException("Option 'checks' of rule '" + ID + "' lists '" + check
-            + "'. Use one of " + CHECKS + ".");
-      }
-      checks.add(check);
-    }
+    Set<String> checks = checks(ctx.options());
     boolean allowInThrow = ctx.options().bool("allow-in-throw");
     return new FileCheck() {
       @Override
@@ -173,6 +174,18 @@ public final class HotPathAllocationRule implements Rule {
         new Scanner(ctx, checks, allowInThrow).scan(ctx.compilationUnit(), null);
       }
     };
+  }
+
+  private static Set<String> checks(RuleOptions options) {
+    Set<String> checks = new HashSet<>();
+    for (String check : options.stringList("checks")) {
+      if (!CHECKS.contains(check)) {
+        throw new OptionException("checks", "Option 'checks' of rule '" + ID + "' lists '" + check
+            + "'. Use one of " + CHECKS + ".");
+      }
+      checks.add(check);
+    }
+    return checks;
   }
 
   private static final class ClassInfo {

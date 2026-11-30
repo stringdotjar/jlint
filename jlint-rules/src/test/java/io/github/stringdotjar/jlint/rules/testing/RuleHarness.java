@@ -11,8 +11,10 @@ import static org.junit.jupiter.api.Assertions.fail;
 import io.github.stringdotjar.jlint.api.CodeExample;
 import io.github.stringdotjar.jlint.api.Finding;
 import io.github.stringdotjar.jlint.api.Json;
+import io.github.stringdotjar.jlint.api.OptionProblem;
 import io.github.stringdotjar.jlint.api.Rule;
 import io.github.stringdotjar.jlint.api.RuleProvider;
+import io.github.stringdotjar.jlint.api.RuleOptions;
 import io.github.stringdotjar.jlint.api.RuleRegistry;
 import io.github.stringdotjar.jlint.api.Tier;
 import io.github.stringdotjar.jlint.config.ConfigException;
@@ -145,6 +147,17 @@ public final class RuleHarness {
         fail("Bad example " + i + " of '" + id + "' produced no finding.\n" + example.code());
       }
     }
+  }
+
+  /**
+   * Asks a rule to validate option values, the way the configuration loader does.
+   *
+   * @param rule the rule under test
+   * @param options option values keyed by option name
+   * @return the problems the rule reports; empty if the values are acceptable
+   */
+  public static List<OptionProblem> problems(Rule rule, Map<String, Object> options) {
+    return rule.validate(RuleOptions.of(rule.meta(), options));
   }
 
   /**

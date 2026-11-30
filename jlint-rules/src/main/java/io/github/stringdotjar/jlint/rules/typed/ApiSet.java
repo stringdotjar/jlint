@@ -55,6 +55,29 @@ final class ApiSet {
     }
   }
 
+  static @Nullable String syntaxProblem(String entry) {
+    String text = entry.strip();
+    if (text.isEmpty()) {
+      return null;
+    }
+    int hash = text.indexOf('#');
+    if (hash == 0) {
+      return "has no type before the '#'.";
+    }
+    if (hash > 0) {
+      String member = text.substring(hash + 1).strip();
+      int open = member.indexOf('(');
+      String name = open < 0 ? member : member.substring(0, open).strip();
+      if (name.isEmpty()) {
+        return "has no member name after the '#'.";
+      }
+      if (open >= 0 && !member.endsWith(")")) {
+        return "has a descriptor that is not closed with ')'.";
+      }
+    }
+    return null;
+  }
+
   boolean isEmpty() {
     return targets.isEmpty();
   }

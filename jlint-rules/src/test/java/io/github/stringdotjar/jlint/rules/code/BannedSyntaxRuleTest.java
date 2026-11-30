@@ -150,8 +150,8 @@ class BannedSyntaxRuleTest {
 
   @Test
   void unknownConstructFails() {
-    boolean crashed = with("bogus").lint("class A {}").stream().anyMatch(f -> f.ruleId().equals("jlint/rule-crash"));
-    assertTrue(crashed);
+    assertEquals("constructs",
+        RuleHarness.problems(new BannedSyntaxRule(), Map.of("constructs", List.of("bogus"))).getFirst().option());
   }
 
   @Test

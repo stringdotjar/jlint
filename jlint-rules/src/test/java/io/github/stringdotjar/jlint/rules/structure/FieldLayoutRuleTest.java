@@ -17,8 +17,8 @@ class FieldLayoutRuleTest {
 
   private final RuleHarness harness = RuleHarness.of(new FieldLayoutRule());
 
-  private static long crashes(List<Finding> findings) {
-    return findings.stream().filter(f -> f.ruleId().equals("jlint/rule-crash")).count();
+  private static int problems(Map<String, Object> options) {
+    return RuleHarness.problems(new FieldLayoutRule(), options).size();
   }
 
   @Test
@@ -325,23 +325,23 @@ class FieldLayoutRuleTest {
 
   @Test
   void invalidGroupOptionsFail() {
-    assertEquals(1, crashes(harness.options(Map.of("static-sort-by", List.of("static"))).lint("class A {}")));
-    assertEquals(1, crashes(harness.options(Map.of("instance-sort-by", List.of("static"))).lint("class A {}")));
-    assertEquals(1, crashes(harness.options(Map.of("static-sort-by", List.of("size"))).lint("class A {}")));
-    assertEquals(1, crashes(harness.options(Map.of("instance-sort-by", List.of("tier", "tier"))).lint("class A {}")));
+    assertEquals(1, problems(Map.of("static-sort-by", List.of("static"))));
+    assertEquals(1, problems(Map.of("instance-sort-by", List.of("static"))));
+    assertEquals(1, problems(Map.of("static-sort-by", List.of("size"))));
+    assertEquals(1, problems(Map.of("instance-sort-by", List.of("tier", "tier"))));
     Map<String, Object> noStatic = Map.of("sort-by", List.of("tier"), "static-sort-by", List.of("access"));
-    assertEquals(1, crashes(harness.options(noStatic).lint("class A {}")));
+    assertEquals(1, problems(noStatic));
     noStatic = Map.of("sort-by", List.of("tier"), "instance-sort-by", List.of("access"));
-    assertEquals(1, crashes(harness.options(noStatic).lint("class A {}")));
+    assertEquals(1, problems(noStatic));
   }
 
   @Test
   void invalidOptionsFail() {
-    assertEquals(1, crashes(harness.options(Map.of("tiers", List.of("long", "string"))).lint("class A {}")));
-    assertEquals(1, crashes(harness.options(Map.of("tiers", List.of("long", "int, long"))).lint("class A {}")));
-    assertEquals(1, crashes(harness.options(Map.of("modifier-order", List.of("open"))).lint("class A {}")));
-    assertEquals(1, crashes(harness.options(Map.of("modifier-order", List.of("public", "public"))).lint("class A {}")));
-    assertEquals(1, crashes(harness.options(Map.of("sort-by", List.of("size"))).lint("class A {}")));
-    assertEquals(1, crashes(harness.options(Map.of("sort-by", List.of("tier", "tier"))).lint("class A {}")));
+    assertEquals(1, problems(Map.of("tiers", List.of("long", "string"))));
+    assertEquals(1, problems(Map.of("tiers", List.of("long", "int, long"))));
+    assertEquals(1, problems(Map.of("modifier-order", List.of("open"))));
+    assertEquals(1, problems(Map.of("modifier-order", List.of("public", "public"))));
+    assertEquals(1, problems(Map.of("sort-by", List.of("size"))));
+    assertEquals(1, problems(Map.of("sort-by", List.of("tier", "tier"))));
   }
 }

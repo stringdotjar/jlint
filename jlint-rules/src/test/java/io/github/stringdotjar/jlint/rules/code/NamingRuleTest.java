@@ -134,9 +134,7 @@ class NamingRuleTest {
   void invalidOptionsFail() {
     for (Map<String, Object> options : List.of(Map.<String, Object>of("patterns", Map.of("bogus", "x")),
         Map.<String, Object>of("patterns", Map.of("method", "[")))) {
-      boolean crashed = harness.options(options).lint("class A {}").stream()
-          .anyMatch(f -> f.ruleId().equals("jlint/rule-crash"));
-      assertTrue(crashed);
+      assertEquals("patterns", RuleHarness.problems(new NamingRule(), options).getFirst().option());
     }
   }
 

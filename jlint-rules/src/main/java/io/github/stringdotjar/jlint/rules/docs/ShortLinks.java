@@ -9,10 +9,12 @@ import io.github.stringdotjar.jlint.api.Category;
 import io.github.stringdotjar.jlint.api.CodeExample;
 import io.github.stringdotjar.jlint.api.FileCheck;
 import io.github.stringdotjar.jlint.api.Level;
+import io.github.stringdotjar.jlint.api.OptionProblem;
 import io.github.stringdotjar.jlint.api.OptionSpec;
 import io.github.stringdotjar.jlint.api.Rule;
 import io.github.stringdotjar.jlint.api.RuleContext;
 import io.github.stringdotjar.jlint.api.RuleMeta;
+import io.github.stringdotjar.jlint.api.RuleOptions;
 import io.github.stringdotjar.jlint.doc.DocComment;
 import io.github.stringdotjar.jlint.doc.LinkRef;
 import java.nio.file.FileSystems;
@@ -57,6 +59,20 @@ final class ShortLinks implements Rule {
   @Override
   public RuleMeta meta() {
     return META;
+  }
+
+  @Override
+  public List<OptionProblem> validate(RuleOptions options) {
+    List<OptionProblem> problems = new ArrayList<>();
+    for (String glob : options.stringList("allow-in")) {
+      try {
+        FileSystems.getDefault().getPathMatcher("glob:" + glob);
+      } catch (IllegalArgumentException e) {
+        problems.add(new OptionProblem("allow-in", "Option 'allow-in' of rule '" + META.id() + "' lists '" + glob
+            + "', which is not a valid glob: " + e.getMessage()));
+      }
+    }
+    return problems;
   }
 
   @Override

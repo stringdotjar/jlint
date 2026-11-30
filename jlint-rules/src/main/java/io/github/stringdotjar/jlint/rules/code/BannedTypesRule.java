@@ -15,10 +15,12 @@ import io.github.stringdotjar.jlint.api.CodeExample;
 import io.github.stringdotjar.jlint.api.FileCheck;
 import io.github.stringdotjar.jlint.api.Glob;
 import io.github.stringdotjar.jlint.api.Level;
+import io.github.stringdotjar.jlint.api.OptionProblem;
 import io.github.stringdotjar.jlint.api.OptionSpec;
 import io.github.stringdotjar.jlint.api.Rule;
 import io.github.stringdotjar.jlint.api.RuleContext;
 import io.github.stringdotjar.jlint.api.RuleMeta;
+import io.github.stringdotjar.jlint.api.RuleOptions;
 import io.github.stringdotjar.jlint.api.Tier;
 import java.util.HashMap;
 import java.util.HashSet;
@@ -94,6 +96,11 @@ public final class BannedTypesRule implements Rule {
   @Override
   public RuleMeta meta() {
     return META;
+  }
+
+  @Override
+  public List<OptionProblem> validate(RuleOptions options) {
+    return OptionProblem.invalidGlobs("allow-in", options.stringList("allow-in"));
   }
 
   @Override

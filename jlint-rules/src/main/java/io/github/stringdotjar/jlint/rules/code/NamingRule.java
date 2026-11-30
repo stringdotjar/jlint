@@ -16,10 +16,13 @@ import io.github.stringdotjar.jlint.api.Category;
 import io.github.stringdotjar.jlint.api.CodeExample;
 import io.github.stringdotjar.jlint.api.FileCheck;
 import io.github.stringdotjar.jlint.api.Level;
+import io.github.stringdotjar.jlint.api.OptionException;
+import io.github.stringdotjar.jlint.api.OptionProblem;
 import io.github.stringdotjar.jlint.api.OptionSpec;
 import io.github.stringdotjar.jlint.api.Rule;
 import io.github.stringdotjar.jlint.api.RuleContext;
 import io.github.stringdotjar.jlint.api.RuleMeta;
+import io.github.stringdotjar.jlint.api.RuleOptions;
 import io.github.stringdotjar.jlint.api.Tier;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -28,6 +31,7 @@ import java.util.Map;
 import java.util.Set;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.regex.Pattern;
+import java.util.regex.PatternSyntaxException;
 
 /**
  * Checks that the names of packages, types, members and variables follow a pattern for their kind.
@@ -119,20 +123,34 @@ public final class NamingRule implements Rule {
   }
 
   @Override
+  public List<OptionProblem> validate(RuleOptions options) {
+    return OptionProblem.collect(() -> patterns(options));
+  }
+
+  @Override
   public FileCheck start(RuleContext ctx) {
-    Map<String, String> configured = ctx.options().stringMap("patterns");
+    return new Check(ctx, patterns(ctx.options()));
+  }
+
+  private static Map<String, Pattern> patterns(RuleOptions options) {
+    Map<String, String> configured = options.stringMap("patterns");
     for (String kind : configured.keySet()) {
       if (!DEFAULTS.containsKey(kind)) {
-        throw new IllegalArgumentException("Option 'patterns' of rule '" + ID + "' has the unknown kind '" + kind
+        throw new OptionException("patterns", "Option 'patterns' of rule '" + ID + "' has the unknown kind '" + kind
             + "'. Known kinds are " + DEFAULTS.keySet() + ".");
       }
     }
     Map<String, Pattern> patterns = new LinkedHashMap<>();
     for (Map.Entry<String, String> entry : DEFAULTS.entrySet()) {
       String regex = configured.getOrDefault(entry.getKey(), entry.getValue());
-      patterns.put(entry.getKey(), COMPILED.computeIfAbsent(regex, Pattern::compile));
+      try {
+        patterns.put(entry.getKey(), COMPILED.computeIfAbsent(regex, Pattern::compile));
+      } catch (PatternSyntaxException e) {
+        throw new OptionException("patterns", "Option 'patterns' of rule '" + ID + "' has an invalid regular "
+            + "expression for kind '" + entry.getKey() + "': " + e.getDescription() + ".");
+      }
     }
-    return new Check(ctx, patterns);
+    return patterns;
   }
 
   private static Map<String, String> defaults() {

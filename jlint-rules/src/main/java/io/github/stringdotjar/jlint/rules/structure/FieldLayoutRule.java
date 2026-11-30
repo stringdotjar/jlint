@@ -18,10 +18,13 @@ import io.github.stringdotjar.jlint.api.CodeExample;
 import io.github.stringdotjar.jlint.api.FileCheck;
 import io.github.stringdotjar.jlint.api.Fix;
 import io.github.stringdotjar.jlint.api.Level;
+import io.github.stringdotjar.jlint.api.OptionException;
+import io.github.stringdotjar.jlint.api.OptionProblem;
 import io.github.stringdotjar.jlint.api.OptionSpec;
 import io.github.stringdotjar.jlint.api.Rule;
 import io.github.stringdotjar.jlint.api.RuleContext;
 import io.github.stringdotjar.jlint.api.RuleMeta;
+import io.github.stringdotjar.jlint.api.RuleOptions;
 import io.github.stringdotjar.jlint.api.TextEdit;
 import io.github.stringdotjar.jlint.api.Tier;
 import java.util.ArrayList;
@@ -159,9 +162,20 @@ public final class FieldLayoutRule implements Rule {
   }
 
   @Override
+  public List<OptionProblem> validate(RuleOptions options) {
+    return OptionProblem.collect(() -> parse(options));
+  }
+
+  @Override
   public FileCheck start(RuleContext ctx) {
+    Layout layout = parse(ctx.options());
+    return new Check(ctx, new Chunks(ctx), layout.tiers(), layout.tierCount(), layout.access(),
+        layout.accessCount(), layout.sortBy(), layout.staticKeys(), layout.instanceKeys());
+  }
+
+  private static Layout parse(RuleOptions options) {
     Map<String, Integer> tiers = new HashMap<>();
-    List<String> tierOption = ctx.options().stringList("tiers");
+    List<String> tierOption = options.stringList("tiers");
     for (int i = 0; i < tierOption.size(); i++) {
       for (String raw : tierOption.get(i).split("[,\\s]+")) {
         String name = raw.strip().toLowerCase(Locale.ROOT);
@@ -169,44 +183,44 @@ public final class FieldLayoutRule implements Rule {
           continue;
         }
         if (!TYPE_NAMES.contains(name)) {
-          throw new IllegalArgumentException("Option 'tiers' of rule '" + ID + "' lists '" + name
+          throw new OptionException("tiers", "Option 'tiers' of rule '" + ID + "' lists '" + name
               + "', which is not a primitive type or 'reference'.");
         }
         if (tiers.put(name, i) != null) {
-          throw new IllegalArgumentException("Option 'tiers' of rule '" + ID + "' lists '" + name + "' twice.");
+          throw new OptionException("tiers", "Option 'tiers' of rule '" + ID + "' lists '" + name + "' twice.");
         }
       }
     }
     Map<String, Integer> access = new HashMap<>();
-    List<String> accessOption = ctx.options().stringList("modifier-order");
+    List<String> accessOption = options.stringList("modifier-order");
     for (int i = 0; i < accessOption.size(); i++) {
       String name = accessOption.get(i);
       if (!DEFAULT_ACCESS.contains(name)) {
-        throw new IllegalArgumentException("Option 'modifier-order' of rule '" + ID + "' lists '" + name
+        throw new OptionException("modifier-order", "Option 'modifier-order' of rule '" + ID + "' lists '" + name
             + "'. Use one of " + DEFAULT_ACCESS + ".");
       }
       if (access.put(name, i) != null) {
-        throw new IllegalArgumentException("Option 'modifier-order' of rule '" + ID + "' lists '" + name + "' twice.");
+        throw new OptionException("modifier-order", "Option 'modifier-order' of rule '" + ID + "' lists '" + name + "' twice.");
       }
     }
-    List<String> sortBy = ctx.options().stringList("sort-by");
+    List<String> sortBy = options.stringList("sort-by");
     validateKeys("sort-by", sortBy, true);
-    List<String> staticKeys = ctx.options().stringList("static-sort-by");
-    List<String> instanceKeys = ctx.options().stringList("instance-sort-by");
+    List<String> staticKeys = options.stringList("static-sort-by");
+    List<String> instanceKeys = options.stringList("instance-sort-by");
     validateKeys("static-sort-by", staticKeys, false);
     validateKeys("instance-sort-by", instanceKeys, false);
     if (!sortBy.contains("static")) {
       if (!staticKeys.isEmpty()) {
-        throw new IllegalArgumentException("Option 'static-sort-by' of rule '" + ID
+        throw new OptionException("static-sort-by", "Option 'static-sort-by' of rule '" + ID
             + "' needs 'static' in option 'sort-by'.");
       }
       if (!instanceKeys.isEmpty()) {
-        throw new IllegalArgumentException("Option 'instance-sort-by' of rule '" + ID
+        throw new OptionException("instance-sort-by", "Option 'instance-sort-by' of rule '" + ID
             + "' needs 'static' in option 'sort-by'.");
       }
     }
     List<String> derived = sortBy.stream().filter(key -> !key.equals("static")).toList();
-    return new Check(ctx, new Chunks(ctx), tiers, tierOption.size(), access, accessOption.size(), sortBy,
+    return new Layout(tiers, tierOption.size(), access, accessOption.size(), sortBy,
         staticKeys.isEmpty() ? derived : staticKeys, instanceKeys.isEmpty() ? derived : instanceKeys);
   }
 
@@ -214,18 +228,21 @@ public final class FieldLayoutRule implements Rule {
     Set<String> seen = new HashSet<>();
     for (String key : keys) {
       if (!SORT_KEYS.contains(key)) {
-        throw new IllegalArgumentException("Option '" + option + "' of rule '" + ID + "' lists '" + key
+        throw new OptionException(option, "Option '" + option + "' of rule '" + ID + "' lists '" + key
             + "'. Use " + (allowStatic ? "static, " : "") + "tier, access or final.");
       }
       if (!allowStatic && key.equals("static")) {
-        throw new IllegalArgumentException("Option '" + option + "' of rule '" + ID
+        throw new OptionException(option, "Option '" + option + "' of rule '" + ID
             + "' cannot list 'static'. Put it in option 'sort-by' instead.");
       }
       if (!seen.add(key)) {
-        throw new IllegalArgumentException("Option '" + option + "' of rule '" + ID + "' lists '" + key + "' twice.");
+        throw new OptionException(option, "Option '" + option + "' of rule '" + ID + "' lists '" + key + "' twice.");
       }
     }
   }
+
+  private record Layout(Map<String, Integer> tiers, int tierCount, Map<String, Integer> access, int accessCount,
+      List<String> sortBy, List<String> staticKeys, List<String> instanceKeys) {}
 
   private static final class Check implements FileCheck {
 

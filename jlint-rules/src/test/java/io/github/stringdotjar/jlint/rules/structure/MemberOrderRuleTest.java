@@ -136,9 +136,8 @@ class MemberOrderRuleTest {
 
   @Test
   void invalidOrderFails() {
-    List<Finding> bad = harness.options(Map.of("order", List.of("fields", "bogus"))).lint("class A {}");
-    assertEquals("jlint/rule-crash", bad.getFirst().ruleId());
-    List<Finding> twice = harness.options(Map.of("order", List.of("fields", "fields"))).lint("class A {}");
-    assertEquals("jlint/rule-crash", twice.getFirst().ruleId());
+    MemberOrderRule rule = new MemberOrderRule();
+    assertEquals("order", RuleHarness.problems(rule, Map.of("order", List.of("fields", "bogus"))).getFirst().option());
+    assertEquals(1, RuleHarness.problems(rule, Map.of("order", List.of("fields", "fields"))).size());
   }
 }

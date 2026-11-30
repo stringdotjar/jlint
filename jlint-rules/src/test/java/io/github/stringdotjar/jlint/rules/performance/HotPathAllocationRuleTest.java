@@ -257,8 +257,7 @@ class HotPathAllocationRuleTest {
     assertEquals(1, harness.options(Map.of("checks", List.of("string-concat"))).lint(source).size());
     assertEquals(1, harness.options(Map.of("checks", List.of("capturing-lambda"))).lint(source).size());
     assertEquals(0, harness.options(Map.of("checks", List.of("varargs", "boxing"))).lint(source).size());
-    assertEquals("jlint/rule-crash",
-        harness.options(Map.of("checks", List.of("bogus"))).lint(source).getFirst().ruleId());
+    assertEquals(1, RuleHarness.problems(new HotPathAllocationRule(), Map.of("checks", List.of("bogus"))).size());
   }
 
   @Test

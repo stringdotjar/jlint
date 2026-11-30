@@ -8,6 +8,7 @@ package io.github.stringdotjar.jlint.config;
 import io.github.stringdotjar.jlint.api.DocStyle;
 import io.github.stringdotjar.jlint.api.Level;
 import io.github.stringdotjar.jlint.api.LintSettings;
+import io.github.stringdotjar.jlint.api.Rule;
 import io.github.stringdotjar.jlint.api.RuleMeta;
 import io.github.stringdotjar.jlint.api.RuleRegistry;
 import java.io.IOException;
@@ -37,9 +38,11 @@ import org.jspecify.annotations.Nullable;
  *
  * <p>Loading happens in three steps. First, the file is parsed as YAML 1.2 and every key and value is checked
  * against the schema and against the metadata of the registered rules; unknown keys, rules and options are errors
- * that come with a "did you mean" hint. Second, the {@code extends:} list is resolved: entries starting with
- * {@code jlint:} name presets, and every other entry is a path relative to the file that contains it. Third, all
- * layers are merged in order, so later layers win for the keys they set.
+ * that come with a "did you mean" hint. Every rule that has options set in the file then checks their values through
+ * {@link Rule#validate}, and what it reports becomes a normal problem at the position of the option. Second, the
+ * {@code extends:} list is resolved: entries starting with {@code jlint:} name presets, and every other entry is a
+ * path relative to the file that contains it. Third, all layers are merged in order, so later layers win for the keys
+ * they set.
  *
  * <p>The full merge order is:
  *
@@ -86,6 +89,7 @@ public final class ConfigLoader {
   private static final String PRESET_RESOURCE_DIRECTORY = "jlint/presets/";
 
   private final Map<String, RuleMeta> metas;
+  private final Map<String, Rule> rules;
   private final ClassLoader presetLoader;
 
   /**
@@ -105,10 +109,13 @@ public final class ConfigLoader {
    */
   public ConfigLoader(RuleRegistry registry, ClassLoader presetLoader) {
     Map<String, RuleMeta> byId = new TreeMap<>();
-    for (RuleMeta meta : registry.metas()) {
-      byId.put(meta.id(), meta);
+    Map<String, Rule> byRule = new TreeMap<>();
+    for (Rule rule : registry.rules()) {
+      byId.put(rule.meta().id(), rule.meta());
+      byRule.put(rule.meta().id(), rule);
     }
     this.metas = Collections.unmodifiableMap(byId);
+    this.rules = Collections.unmodifiableMap(byRule);
     this.presetLoader = presetLoader;
   }
 
@@ -187,7 +194,7 @@ public final class ConfigLoader {
       throws ConfigException {
     List<ConfigProblem> problems = new ArrayList<>();
     Resolver resolver = new Resolver(baseDirectory, problems);
-    Layer main = new YamlReader(sourceName, baseDirectory, metas, problems).read(text);
+    Layer main = new YamlReader(sourceName, baseDirectory, metas, rules, problems).read(text);
     List<Layer> layers = new ArrayList<>();
     resolver.stack.push(identity);
     if (main.extendsList == null) {
@@ -314,7 +321,7 @@ public final class ConfigLoader {
       for (URL url : resources) {
         String text = readResource(url, from, reference);
         if (text != null) {
-          fragments.add(new YamlReader(reference.value(), baseDirectory, metas, problems).read(text));
+          fragments.add(new YamlReader(reference.value(), baseDirectory, metas, rules, problems).read(text));
         }
       }
       for (Layer fragment : fragments) {
@@ -339,7 +346,7 @@ public final class ConfigLoader {
         return;
       }
       Path directory = path.getParent() == null ? path : path.getParent();
-      Layer layer = new YamlReader(reference.value(), directory, metas, problems).read(text);
+      Layer layer = new YamlReader(reference.value(), directory, metas, rules, problems).read(text);
       extend(layer, out);
       out.add(layer);
       stack.pop();

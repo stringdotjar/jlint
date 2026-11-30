@@ -19,10 +19,13 @@ import io.github.stringdotjar.jlint.api.Category;
 import io.github.stringdotjar.jlint.api.CodeExample;
 import io.github.stringdotjar.jlint.api.FileCheck;
 import io.github.stringdotjar.jlint.api.Level;
+import io.github.stringdotjar.jlint.api.OptionException;
+import io.github.stringdotjar.jlint.api.OptionProblem;
 import io.github.stringdotjar.jlint.api.OptionSpec;
 import io.github.stringdotjar.jlint.api.Rule;
 import io.github.stringdotjar.jlint.api.RuleContext;
 import io.github.stringdotjar.jlint.api.RuleMeta;
+import io.github.stringdotjar.jlint.api.RuleOptions;
 import io.github.stringdotjar.jlint.api.Tier;
 import java.util.ArrayList;
 import java.util.EnumSet;
@@ -116,9 +119,19 @@ public final class BannedSyntaxRule implements Rule {
   }
 
   @Override
+  public List<OptionProblem> validate(RuleOptions options) {
+    return OptionProblem.collect(() -> parse(options));
+  }
+
+  @Override
   public @Nullable FileCheck start(RuleContext ctx) {
+    EnumSet<Construct> banned = parse(ctx.options());
+    return banned.isEmpty() ? null : new Check(ctx, banned);
+  }
+
+  private static EnumSet<Construct> parse(RuleOptions options) {
     EnumSet<Construct> banned = EnumSet.noneOf(Construct.class);
-    for (String id : ctx.options().stringList("constructs")) {
+    for (String id : options.stringList("constructs")) {
       Construct found = null;
       for (Construct construct : Construct.values()) {
         if (construct.id().equals(id)) {
@@ -130,12 +143,12 @@ public final class BannedSyntaxRule implements Rule {
         for (Construct construct : Construct.values()) {
           known.add(construct.id());
         }
-        throw new IllegalArgumentException(
+        throw new OptionException("constructs",
             "Option 'constructs' of rule '" + ID + "' lists the unknown construct '" + id + "'. Known: " + known + ".");
       }
       banned.add(found);
     }
-    return banned.isEmpty() ? null : new Check(ctx, banned);
+    return banned;
   }
 
   private enum Construct {

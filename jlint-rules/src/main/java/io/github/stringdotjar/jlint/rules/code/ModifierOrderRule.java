@@ -12,6 +12,8 @@ import io.github.stringdotjar.jlint.api.CodeExample;
 import io.github.stringdotjar.jlint.api.FileCheck;
 import io.github.stringdotjar.jlint.api.Fix;
 import io.github.stringdotjar.jlint.api.Level;
+import io.github.stringdotjar.jlint.api.OptionException;
+import io.github.stringdotjar.jlint.api.OptionProblem;
 import io.github.stringdotjar.jlint.api.OptionSpec;
 import io.github.stringdotjar.jlint.api.Rule;
 import io.github.stringdotjar.jlint.api.RuleContext;
@@ -113,21 +115,31 @@ public final class ModifierOrderRule implements Rule {
   }
 
   @Override
+  public List<OptionProblem> validate(RuleOptions options) {
+    return OptionProblem.collect(() -> ranks(options));
+  }
+
+  @Override
   public FileCheck start(RuleContext ctx) {
     RuleOptions options = ctx.options();
+    return new Check(ctx, ranks(options), options.bool("annotations-first"),
+        options.bool("allow-trailing-annotations"));
+  }
+
+  private static Map<String, Integer> ranks(RuleOptions options) {
     Map<String, Integer> ranks = new HashMap<>();
     List<String> order = options.stringList("order");
     for (int i = 0; i < order.size(); i++) {
       String entry = order.get(i);
       if (!entry.equals(ANNOTATIONS) && !Modifiers.KEYWORDS.contains(entry)) {
-        throw new IllegalArgumentException("Option 'order' of rule '" + ID + "' lists '" + entry
+        throw new OptionException("order", "Option 'order' of rule '" + ID + "' lists '" + entry
             + "', which is not a modifier. Use one of " + Modifiers.KEYWORDS + " or 'annotations'.");
       }
       if (ranks.put(entry, i) != null) {
-        throw new IllegalArgumentException("Option 'order' of rule '" + ID + "' lists '" + entry + "' twice.");
+        throw new OptionException("order", "Option 'order' of rule '" + ID + "' lists '" + entry + "' twice.");
       }
     }
-    return new Check(ctx, ranks, options.bool("annotations-first"), options.bool("allow-trailing-annotations"));
+    return ranks;
   }
 
   private static final class Check implements FileCheck {

@@ -5,6 +5,7 @@
  */
 package io.github.stringdotjar.jlint.api;
 
+import java.util.List;
 import org.jspecify.annotations.Nullable;
 
 /**
@@ -73,6 +74,30 @@ public interface Rule {
    * @return the metadata
    */
   RuleMeta meta();
+
+  /**
+   * Checks the option values of this rule when the configuration is loaded.
+   *
+   * <p>Option types and enum values are already checked against {@link RuleMeta#options()}. Override this method for
+   * rules whose options need more, such as a list that may only contain known keys, a regular expression that must
+   * compile or a glob that must be valid. The configuration loader calls it for every configured rule, in the top
+   * level and in overrides, and shows each problem at the position of its option in the YAML file. A rule should
+   * still cope with bad values in {@link #start(RuleContext)}, because tools can run rules without a loader.
+   *
+   * <p>The default implementation accepts everything. Example:
+   *
+   * <pre>{@code
+   * public List<OptionProblem> validate(RuleOptions options) {
+   *   return OptionProblem.collect(() -> parse(options));
+   * }
+   * }</pre>
+   *
+   * @param options the options as configured, with defaults for options that were not set
+   * @return the problems found, or an empty list if the values are acceptable
+   */
+  default List<OptionProblem> validate(RuleOptions options) {
+    return List.of();
+  }
 
   /**
    * Starts checking one file.

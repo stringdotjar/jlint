@@ -12,11 +12,14 @@ import io.github.stringdotjar.jlint.api.CodeExample;
 import io.github.stringdotjar.jlint.api.FileCheck;
 import io.github.stringdotjar.jlint.api.Glob;
 import io.github.stringdotjar.jlint.api.Level;
+import io.github.stringdotjar.jlint.api.OptionProblem;
 import io.github.stringdotjar.jlint.api.OptionSpec;
 import io.github.stringdotjar.jlint.api.Rule;
 import io.github.stringdotjar.jlint.api.RuleContext;
 import io.github.stringdotjar.jlint.api.RuleMeta;
+import io.github.stringdotjar.jlint.api.RuleOptions;
 import io.github.stringdotjar.jlint.api.Tier;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.function.Supplier;
 import javax.lang.model.element.Element;
@@ -118,6 +121,20 @@ public final class BannedApisRule implements Rule {
   @Override
   public RuleMeta meta() {
     return META;
+  }
+
+  @Override
+  public List<OptionProblem> validate(RuleOptions options) {
+    List<OptionProblem> problems = new ArrayList<>();
+    for (String entry : options.stringList("apis")) {
+      String problem = ApiSet.syntaxProblem(entry);
+      if (problem != null) {
+        problems.add(new OptionProblem("apis", "Option 'apis' of rule '" + ID + "' lists '" + entry + "', which "
+            + problem));
+      }
+    }
+    problems.addAll(OptionProblem.invalidGlobs("allow-in", options.stringList("allow-in")));
+    return problems;
   }
 
   @Override

@@ -8,10 +8,14 @@ package io.github.stringdotjar.jlint.config;
 import io.github.stringdotjar.jlint.api.DocStyle;
 import io.github.stringdotjar.jlint.api.Glob;
 import io.github.stringdotjar.jlint.api.Level;
+import io.github.stringdotjar.jlint.api.OptionProblem;
 import io.github.stringdotjar.jlint.api.OptionSpec;
+import io.github.stringdotjar.jlint.api.Rule;
 import io.github.stringdotjar.jlint.api.RuleMeta;
+import io.github.stringdotjar.jlint.api.RuleOptions;
 import java.nio.file.Path;
 import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.HashSet;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -54,13 +58,17 @@ final class YamlReader {
   private final String source;
   private final Path directory;
   private final Map<String, RuleMeta> metas;
+  private final Map<String, Rule> rules;
   private final List<ConfigProblem> problems;
+  private final Map<String, Node> optionNodes = new HashMap<>();
   private final LoadSettings settings;
 
-  YamlReader(String source, Path directory, Map<String, RuleMeta> metas, List<ConfigProblem> problems) {
+  YamlReader(String source, Path directory, Map<String, RuleMeta> metas, Map<String, Rule> rules,
+      List<ConfigProblem> problems) {
     this.source = source;
     this.directory = directory;
     this.metas = metas;
+    this.rules = rules;
     this.problems = problems;
     this.settings = LoadSettings.builder().setLabel(source).setSchema(new CoreSchema()).build();
   }
@@ -180,6 +188,9 @@ final class YamlReader {
         continue;
       }
       RuleEntry parsed = readRule(meta, entry.getValueNode());
+      if (parsed != null && !parsed.options().isEmpty()) {
+        validate(meta, parsed, entry.getValueNode());
+      }
       if (parsed != null) {
         rules.put(id, parsed);
       }
@@ -203,6 +214,7 @@ final class YamlReader {
     }
     Level level = null;
     Map<String, Object> options = new LinkedHashMap<>();
+    optionNodes.clear();
     boolean valid = true;
     for (NodeTuple entry : entries(mapping, null, "option")) {
       ScalarNode keyNode = (ScalarNode) entry.getKeyNode();
@@ -222,12 +234,31 @@ final class YamlReader {
       }
       try {
         options.put(key, spec.get().normalize(construct(entry.getValueNode())));
+        optionNodes.put(key, entry.getValueNode());
       } catch (IllegalArgumentException e) {
         problem(entry.getValueNode(), "Rule '" + meta.id() + "': " + e.getMessage());
         valid = false;
       }
     }
     return valid ? new RuleEntry(level, options) : null;
+  }
+
+  private void validate(RuleMeta meta, RuleEntry entry, Node ruleNode) {
+    Rule rule = rules.get(meta.id());
+    if (rule == null) {
+      return;
+    }
+    List<OptionProblem> found;
+    try {
+      found = rule.validate(RuleOptions.of(meta, entry.options()));
+    } catch (RuntimeException e) {
+      problem(ruleNode, "Rule '" + meta.id() + "' failed to validate its options: " + e);
+      return;
+    }
+    for (OptionProblem option : found) {
+      Node at = option.option() == null ? ruleNode : optionNodes.getOrDefault(option.option(), ruleNode);
+      problem(at, option.message());
+    }
   }
 
   private @Nullable Level level(Node node, String ruleId) {

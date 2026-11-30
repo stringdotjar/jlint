@@ -11,10 +11,12 @@ import io.github.stringdotjar.jlint.api.FileCheck;
 import io.github.stringdotjar.jlint.api.Fix;
 import io.github.stringdotjar.jlint.api.Glob;
 import io.github.stringdotjar.jlint.api.Level;
+import io.github.stringdotjar.jlint.api.OptionProblem;
 import io.github.stringdotjar.jlint.api.OptionSpec;
 import io.github.stringdotjar.jlint.api.Rule;
 import io.github.stringdotjar.jlint.api.RuleContext;
 import io.github.stringdotjar.jlint.api.RuleMeta;
+import io.github.stringdotjar.jlint.api.RuleOptions;
 import io.github.stringdotjar.jlint.api.TextEdit;
 import io.github.stringdotjar.jlint.api.Tier;
 import java.time.Year;
@@ -81,6 +83,11 @@ public final class CopyrightHeaderRule implements Rule {
   @Override
   public RuleMeta meta() {
     return META;
+  }
+
+  @Override
+  public List<OptionProblem> validate(RuleOptions options) {
+    return OptionProblem.invalidGlobs("skip", options.stringList("skip"));
   }
 
   @Override

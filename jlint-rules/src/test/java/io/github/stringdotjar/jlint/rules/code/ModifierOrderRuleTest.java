@@ -184,12 +184,9 @@ class ModifierOrderRuleTest {
 
   @Test
   void invalidOrderOptionsFail() {
-    RuleHarness bad = harness.options(Map.of("order", List.of("public", "bogus")));
-    assertEquals(1, bad.lint("class A { public int x; }").stream()
-        .filter(f -> f.ruleId().equals("jlint/rule-crash")).count());
-    RuleHarness twice = harness.options(Map.of("order", List.of("public", "public")));
-    assertEquals(1, twice.lint("class A { public int x; }").stream()
-        .filter(f -> f.ruleId().equals("jlint/rule-crash")).count());
+    ModifierOrderRule rule = new ModifierOrderRule();
+    assertEquals(1, RuleHarness.problems(rule, Map.of("order", List.of("public", "bogus"))).size());
+    assertEquals(1, RuleHarness.problems(rule, Map.of("order", List.of("public", "public"))).size());
     assertThrows(IllegalStateException.class, () -> harness.options(Map.of("order", "public")).lint("class A {}"));
   }
 

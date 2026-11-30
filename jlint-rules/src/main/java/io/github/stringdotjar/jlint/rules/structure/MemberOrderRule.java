@@ -23,10 +23,13 @@ import io.github.stringdotjar.jlint.api.Category;
 import io.github.stringdotjar.jlint.api.CodeExample;
 import io.github.stringdotjar.jlint.api.FileCheck;
 import io.github.stringdotjar.jlint.api.Level;
+import io.github.stringdotjar.jlint.api.OptionException;
+import io.github.stringdotjar.jlint.api.OptionProblem;
 import io.github.stringdotjar.jlint.api.OptionSpec;
 import io.github.stringdotjar.jlint.api.Rule;
 import io.github.stringdotjar.jlint.api.RuleContext;
 import io.github.stringdotjar.jlint.api.RuleMeta;
+import io.github.stringdotjar.jlint.api.RuleOptions;
 import io.github.stringdotjar.jlint.api.Tier;
 import java.util.HashMap;
 import java.util.List;
@@ -118,19 +121,13 @@ public final class MemberOrderRule implements Rule {
   }
 
   @Override
+  public List<OptionProblem> validate(RuleOptions options) {
+    return OptionProblem.collect(() -> ranks(options));
+  }
+
+  @Override
   public FileCheck start(RuleContext ctx) {
-    Map<String, Integer> ranks = new HashMap<>();
-    List<String> order = ctx.options().stringList("order");
-    for (int i = 0; i < order.size(); i++) {
-      if (!KINDS.contains(order.get(i))) {
-        throw new IllegalArgumentException("Option 'order' of rule '" + ID + "' lists '" + order.get(i)
-            + "'. Use one of " + KINDS + ".");
-      }
-      if (ranks.put(order.get(i), i) != null) {
-        throw new IllegalArgumentException("Option 'order' of rule '" + ID + "' lists '" + order.get(i)
-            + "' twice.");
-      }
-    }
+    Map<String, Integer> ranks = ranks(ctx.options());
     boolean separate = ctx.options().bool("accessors-separate");
     return new FileCheck() {
       @Override
@@ -160,6 +157,22 @@ public final class MemberOrderRule implements Rule {
         }
       }
     };
+  }
+
+  private static Map<String, Integer> ranks(RuleOptions options) {
+    Map<String, Integer> ranks = new HashMap<>();
+    List<String> order = options.stringList("order");
+    for (int i = 0; i < order.size(); i++) {
+      if (!KINDS.contains(order.get(i))) {
+        throw new OptionException("order", "Option 'order' of rule '" + ID + "' lists '" + order.get(i)
+            + "'. Use one of " + KINDS + ".");
+      }
+      if (ranks.put(order.get(i), i) != null) {
+        throw new OptionException("order", "Option 'order' of rule '" + ID + "' lists '" + order.get(i)
+            + "' twice.");
+      }
+    }
+    return ranks;
   }
 
   private static @Nullable String kindOf(RuleContext ctx, Tree member, ClassTree type, boolean separate) {
