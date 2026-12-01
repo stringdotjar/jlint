@@ -170,8 +170,20 @@ and 60% of branches, builds the Javadoc with every lint check turned on, checks 
 jlint's own sources with jlint (`./gradlew jlintSelf`). After changing rule metadata, run `./gradlew generateDocs`
 and commit the updated `docs/`. The command-line zip is built by `./gradlew :jlint-cli:cliZip`.
 
-Contributors should read [AGENTS.md](AGENTS.md), which holds the code style and project rules. Maintainers find the
-release steps in [RELEASING.md](RELEASING.md), and the history of changes in [CHANGELOG.md](CHANGELOG.md).
+[COMPILING.md](COMPILING.md) walks through the setup from a clean machine, and how to try a change on a real project.
+
+## Contributing
+
+Contributions are welcome! Start with [CONTRIBUTING.md](CONTRIBUTING.md); these documents cover the rest:
+
+- [ARCHITECTURE.md](ARCHITECTURE.md): how the modules fit together and how a run works.
+- [AGENTS.md](AGENTS.md): the complete rulebook for code style, documentation and Git.
+- [AI_GUIDELINES.md](AI_GUIDELINES.md): what AI tools may and may not be used for.
+- [CODE_OF_CONDUCT.md](CODE_OF_CONDUCT.md) and [GOVERNANCE.md](GOVERNANCE.md): how we treat each other and how
+  decisions are made.
+
+Maintainers find the release steps in [RELEASING.md](RELEASING.md), and the history of changes in
+[CHANGELOG.md](CHANGELOG.md).
 
 ## License
 
