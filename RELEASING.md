@@ -61,8 +61,10 @@ The workflow maps them to `ORG_GRADLE_PROJECT_mavenCentralUsername`, `ORG_GRADLE
    ```
 
 3. Watch the **Release** run under the **Actions** tab. It fails early if the tag and `gradle.properties` disagree.
-4. The release uses `publishAndReleaseToMavenCentral`, so the deployment is released automatically once Central
-   validates it. After the run, set `version` back to the next `-SNAPSHOT` if you keep one.
+4. The release uses `publishToMavenCentral`, so the deployment stops once Central validates it and is not published
+   yet. Open <https://central.sonatype.com/publishing/deployments>, check the files, and click **Publish** (or
+   **Drop** to throw the deployment away). A published version is permanent and can never be changed or deleted.
+   After that, set `version` back to the next `-SNAPSHOT` if you keep one.
 
 ## Dry run
 

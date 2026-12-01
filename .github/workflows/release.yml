@@ -79,7 +79,7 @@ jobs:
 
       - name: Publish to Maven Central
         if: env.DRY_RUN != 'true'
-        run: ./gradlew publishAndReleaseToMavenCentral --no-configuration-cache
+        run: ./gradlew publishToMavenCentral --no-configuration-cache
 
       - name: Publish the plugin to the Gradle Plugin Portal
         if: env.DRY_RUN != 'true' && env.GRADLE_PUBLISH_KEY != '' && env.GRADLE_PUBLISH_SECRET != ''
