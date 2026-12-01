@@ -29,8 +29,8 @@ public abstract class ReportDefault {
   /**
    * Returns the directory that holds the report files of all tasks.
    *
-   * @return the directory; when absent, console and GitHub reports are printed and JSON and SARIF reports go to
-   *     {@code build/reports/jlint}
+   * @return the directory; JSON and SARIF default to {@code build/reports/jlint}, while console and GitHub have no
+   *     default and are printed to the build output unless a directory is set
    */
   public abstract DirectoryProperty getOutputLocation();
 }
