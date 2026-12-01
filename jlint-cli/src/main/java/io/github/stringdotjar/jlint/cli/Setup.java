@@ -42,10 +42,20 @@ import org.jspecify.annotations.Nullable;
 final class Setup {
 
   /** The options without a value that every linting command accepts. */
-  static final Set<String> FLAGS = Set.of("typed", "no-baseline", "clear-cache");
+  static final Set<String> FLAGS = Set.of("typed", "clear-cache");
 
   /** The options with a value that every linting command accepts. */
-  static final Set<String> VALUED = Set.of("classpath", "release", "baseline", "rule");
+  static final Set<String> VALUED = Set.of("classpath", "release", "rule");
+
+  /**
+   * The baseline options without a value, for the commands that read a baseline.
+   *
+   * <p>{@code jlint baseline} leaves them out, because it always records every finding and never reads a baseline.
+   */
+  static final Set<String> BASELINE_FLAGS = Set.of("no-baseline");
+
+  /** The baseline options with a value, for the commands that read a baseline. */
+  static final Set<String> BASELINE_VALUED = Set.of("baseline");
 
   private Setup() {}
 

@@ -49,11 +49,14 @@ final class Help {
         --classpath <path>    The compile class path for typed rules, separated by the path separator. Giving it
                               implies --typed. Repeatable.
         --release <n>         The Java release to compile against (at least 8). Default: the config's java.
+        --rule <id>           Run only this rule (repeatable); configured options still apply.
+        --clear-cache         Delete the incremental cache before running.
+      """;
+
+  private static final String BASELINE_OPTIONS = """
         --baseline <file>     Ignore the findings listed in this baseline. Default: the config's baseline, else
                               jlint-baseline.yml next to the config file when it exists.
         --no-baseline         Do not use any baseline.
-        --rule <id>           Run only this rule (repeatable); configured options still apply.
-        --clear-cache         Delete the incremental cache before running.
       """;
 
   private static final Map<String, String> COMMANDS = Map.of(
@@ -69,7 +72,7 @@ final class Help {
             --output <file>       Writes the report of the --format just before it to a file instead of stdout.
             --report <fmt>=<file> Shorthand for '--format <fmt> --output <file>'. Repeatable.
             --max-warnings <n>    Fail (exit 1) when there are more than n warnings.
-          """ + LINT_OPTIONS + """
+          """ + LINT_OPTIONS + BASELINE_OPTIONS + """
 
           Reports: every --format without a following --output goes to stdout (at most one; the default is
           console), every --format with --output or --report goes to its file in addition. Relative files resolve
@@ -86,7 +89,7 @@ final class Help {
             --dry-run             Print a unified diff and change nothing; exit 1 if there would be changes.
             --passes <n>          The maximum number of passes (default 10).
             --changed             Fix only the files git reports as modified, added or untracked.
-          """ + LINT_OPTIONS + """
+          """ + LINT_OPTIONS + BASELINE_OPTIONS + """
 
           Exit status: 1 when a dry run would change files or errors remain after fixing.
           """,

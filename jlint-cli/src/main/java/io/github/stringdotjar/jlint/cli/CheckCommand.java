@@ -19,8 +19,11 @@ import org.jspecify.annotations.Nullable;
 /** The {@code jlint check} command. */
 final class CheckCommand {
 
-  static final Set<String> FLAGS = Setup.union(Setup.FLAGS, Set.of("changed"));
-  static final Set<String> VALUED = Setup.union(Setup.VALUED, Set.of("format", "output", "report", "max-warnings"));
+  static final Set<String> FLAGS =
+      Setup.union(Setup.FLAGS, Setup.union(Setup.BASELINE_FLAGS, Set.of("changed")));
+  static final Set<String> VALUED =
+      Setup.union(Setup.VALUED, Setup.union(Setup.BASELINE_VALUED,
+          Set.of("format", "output", "report", "max-warnings")));
 
   private CheckCommand() {}
 

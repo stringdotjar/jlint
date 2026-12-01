@@ -19,8 +19,10 @@ import org.jspecify.annotations.Nullable;
 /** The {@code jlint fix} command. */
 final class FixCommand {
 
-  static final Set<String> FLAGS = Setup.union(Setup.FLAGS, Set.of("dry-run", "changed"));
-  static final Set<String> VALUED = Setup.union(Setup.VALUED, Set.of("passes"));
+  static final Set<String> FLAGS =
+      Setup.union(Setup.FLAGS, Setup.union(Setup.BASELINE_FLAGS, Set.of("dry-run", "changed")));
+  static final Set<String> VALUED =
+      Setup.union(Setup.VALUED, Setup.union(Setup.BASELINE_VALUED, Set.of("passes")));
 
   private static final int DEFAULT_PASSES = 10;
 

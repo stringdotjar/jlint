@@ -118,4 +118,21 @@ class FixAndBaselineTest {
     assertEquals(0, project.run("baseline", "--no-cache", "--rule", "fixture/no-fixme", "src").status());
     assertFalse(project.read("jlint-baseline.yml").contains("fixture/no-todo"));
   }
+
+  @Test
+  void baselineRejectsTheOptionsThatReadABaseline() {
+    assertEquals(2, project.run("baseline", "--no-cache", "--no-baseline", "src").status());
+    assertEquals(2, project.run("baseline", "--no-cache", "--baseline", "old.yml", "src").status());
+    assertFalse(Files.exists(dir.resolve("jlint-baseline.yml")));
+  }
+
+  @Test
+  void baselineHelpLeavesOutTheBaselineOptions() {
+    Project.Result result = project.run("baseline", "--help");
+    assertEquals(0, result.status());
+    assertTrue(result.out().contains("--output <file>"), result.out());
+    assertFalse(result.out().contains("--no-baseline"), result.out());
+    assertTrue(project.run("check", "--help").out().contains("--no-baseline"));
+    assertTrue(project.run("fix", "--help").out().contains("--no-baseline"));
+  }
 }
