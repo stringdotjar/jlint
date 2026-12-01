@@ -28,6 +28,29 @@ import org.jspecify.annotations.Nullable;
  *
  * <p>All offsets are zero-based indexes into {@link #source()} counted in UTF-16 code units. Findings are reported
  * with the level configured for this rule and file; a rule never chooses its own level.
+ *
+ * <p>Think of the context as the clipboard a building inspector gets for one house: it holds the plans (the syntax
+ * tree and the source), the notes left by earlier visitors (the comments and their prose) and the checklist settings
+ * (the options), and it has the form to write findings on. A typical rule reads its options once in
+ * {@code start(...)} and reports from its file check:
+ *
+ * <pre>{@code
+ * public FileCheck start(RuleContext context) {
+ *   int max = context.options().integer("max");
+ *   return new FileCheck() {
+ *     public Set<Tree.Kind> kinds() {
+ *       return EnumSet.of(Tree.Kind.METHOD);
+ *     }
+ *
+ *     public void enter(TreePath path) {
+ *       MethodTree method = (MethodTree) path.getLeaf();
+ *       if (method.getParameters().size() > max) {
+ *         context.report("Method '" + method.getName() + "' has more than " + max + " parameters.", method);
+ *       }
+ *     }
+ *   };
+ * }
+ * }</pre>
  */
 public interface RuleContext {
 

@@ -61,7 +61,8 @@ import org.jspecify.annotations.Nullable;
  *
  * <p>Implementations must be thread-safe, which a stateless rule is automatically. A rule must not throw from
  * {@code start} or from its file check to signal a finding; exceptions are treated as bugs in the rule and are
- * reported by the engine as internal errors for that file.
+ * reported by the engine as a {@code jlint/rule-crash} finding for that file, after which the rule reports nothing
+ * more there.
  */
 public interface Rule {
 

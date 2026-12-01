@@ -24,6 +24,30 @@ import java.util.Set;
  *
  * <p>Every method has an empty default, so a check only overrides what it needs. A check with no kinds is never
  * called during the walk, which makes it free for text-only rules that do their work in {@code finish()}.
+ *
+ * <p>Think of the shared walk as a guided tour through the file: the guide (the engine) walks every room once, and
+ * each check is a visitor who only asked to be told about certain rooms. A check that counts nesting keeps its
+ * counter in a field, raises it on the way in and lowers it on the way out:
+ *
+ * <pre>{@code
+ * return new FileCheck() {
+ *   private int depth;
+ *
+ *   public Set<Tree.Kind> kinds() {
+ *     return EnumSet.of(Tree.Kind.IF);
+ *   }
+ *
+ *   public void enter(TreePath path) {
+ *     if (++depth > 3) {
+ *       context.report("This 'if' is nested too deeply.", path.getLeaf());
+ *     }
+ *   }
+ *
+ *   public void leave(TreePath path) {
+ *     depth--;
+ *   }
+ * };
+ * }</pre>
  */
 public interface FileCheck {
 
