@@ -460,6 +460,10 @@ Invalid jlint configuration:
   source (`prose()`), and the raw source text (`source()`). Text-only rules can do all of their work in
   `FileCheck.finish()`.
 - A typed rule (`.tier(Tier.TYPED)`) can use `context.trees()`, `elements()` and `types()` to resolve symbols.
+- `context.settings()` holds the project-wide settings from `jlint.yml`, such as the Java release and the
+  documentation style.
+- For a remark about the whole run rather than one place in a file, such as an option entry that can never match,
+  call `context.note(...)`. Notes are printed once each, prefixed with `jlint:`, and never fail the run.
 - A rule set can ship its own preset levels as resources named `jlint/presets/recommended.yml` or
   `jlint/presets/strict.yml`; jlint merges them into the built-in presets.
 - The Javadoc of `Rule`, `FileCheck` and `RuleContext` in `jlint-api` covers every detail.

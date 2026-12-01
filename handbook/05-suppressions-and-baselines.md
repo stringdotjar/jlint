@@ -121,6 +121,17 @@ command line and the Gradle plugin use it for recording and for checking:
 baseline: config/jlint-baseline.yml
 ```
 
+To pick a file for one run instead, the command line has options: `jlint baseline --output <file>` records into
+another file, and `jlint check --baseline <file>` (or `jlint fix --baseline <file>`) reads it. In Gradle, set the
+`baseline` property of the `jlint { }` block; it wins over the `baseline:` entry of `jlint.yml` for recording and for
+checking:
+
+```kotlin
+jlint {
+  baseline = layout.projectDirectory.file("config/jlint-baseline.yml")
+}
+```
+
 To see every finding once, ignore the baseline: `jlint check --no-baseline` on the command line, or
 `useBaseline = false` in the `jlint { }` block of Gradle.
 

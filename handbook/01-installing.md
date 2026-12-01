@@ -46,6 +46,15 @@ downloads the actual linter from your project's repositories the first time it r
 That's it. Run `./gradlew jlintCheck` and you will see findings, even without a `jlint.yml` (jlint then uses its
 recommended preset).
 
+The plugin runs the linter of its own version. To run another jlint version with the same plugin, for example to
+try a newer release before updating the plugin, set `toolVersion`:
+
+```kotlin
+jlint {
+  toolVersion = "1.0.0"
+}
+```
+
 ### Which Java versions does the plugin need?
 
 The plugin is split into two parts, and each one has its own requirement:

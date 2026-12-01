@@ -48,6 +48,16 @@ jlint check --max-warnings 10
 `jlint check --help` lists every option. `--changed` is great in a pre-commit hook, because it only looks at what you
 touched.
 
+A few options work with every command, before or after the command word:
+
+| Option | What it does |
+|--------|--------------|
+| `--config <file>` | Use this `jlint.yml` instead of searching for the closest one. |
+| `--base-dir <dir>` | Start from another folder: paths, reports and the search for `jlint.yml` begin there. |
+| `--rules-path <jars>` | Load third-party rule jars (see [page 10](10-writing-a-rule.md)). |
+| `--quiet`, `-q` | Print only findings and errors. |
+| `--cache-dir <dir>`, `--no-cache` | Move or skip the incremental cache (see [page 11](11-troubleshooting.md)). |
+
 ## Reading the output
 
 Each finding is one line:
@@ -110,6 +120,9 @@ jlint check --report sarif=build/jlint.sarif            # text on the terminal, 
 jlint check --report json=build/jlint.json --report sarif=build/jlint.sarif
 ```
 
+`--report json=build/jlint.json` is short for `--format json --output build/jlint.json`: an `--output` belongs to
+the `--format` just before it. Relative files are resolved against the base folder, and missing folders are created.
+
 In Gradle, turn reports on in the `jlint { }` block:
 
 ```kotlin
@@ -124,7 +137,9 @@ jlint {
 ```
 
 Each lint task writes its files to `build/reports/jlint/`, named after the task: `jlintMain.json`,
-`jlintMain.sarif`, `jlintTest.sarif`, and so on.
+`jlintMain.sarif`, `jlintTest.sarif`, and so on. Set `outputLocation` on a report in this block to choose another
+folder, for example `sarif { required = true; outputLocation = layout.buildDirectory.dir("sarif") }`. With an
+`outputLocation`, even the console and GitHub reports go to a file instead of the build output.
 
 Inside GitHub Actions the `github` report is already on, so findings appear as annotations on the pull request with no
 setup at all.

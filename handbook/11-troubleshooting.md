@@ -59,7 +59,8 @@ jlint check --no-cache      # run without reading or writing the cache
 
 The command-line tool keeps the cache in `build/jlint-cache` when the base folder has a `build` folder, and in a
 `jlint-cache` folder in your system's temporary folder otherwise; `--cache-dir` picks another place. Gradle keeps it
-in `build/jlint-cache`, so `./gradlew clean` clears it.
+in `build/jlint-cache`, one subfolder per task, so `./gradlew clean` clears it; `cacheDir` in the `jlint { }` block
+picks another place.
 
 ## A finding that is wrong (a false positive)
 
