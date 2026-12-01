@@ -11,7 +11,9 @@ import io.github.stringdotjar.jlint.api.ProseKind;
 import io.github.stringdotjar.jlint.api.ProseText;
 import io.github.stringdotjar.jlint.api.SourceComment;
 import java.util.ArrayList;
+import java.util.IdentityHashMap;
 import java.util.List;
+import java.util.Map;
 import org.jspecify.annotations.Nullable;
 
 /**
@@ -22,7 +24,7 @@ import org.jspecify.annotations.Nullable;
  */
 final class TestProse {
 
-  private static final java.util.Map<ProseText.Builder, Integer> LAST = new java.util.IdentityHashMap<>();
+  private static final Map<ProseText.Builder, Integer> LAST = new IdentityHashMap<>();
 
   private TestProse() {}
 

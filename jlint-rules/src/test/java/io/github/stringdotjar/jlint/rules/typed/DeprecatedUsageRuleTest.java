@@ -18,7 +18,15 @@ import org.junit.jupiter.api.Test;
 
 class DeprecatedUsageRuleTest {
 
-  private final RuleHarness harness = RuleHarness.of(new DeprecatedUsageRule());
+  private static final Map<String, String> OLD = Map.of("Old.java", """
+      class Old {
+        @Deprecated(forRemoval = true)
+        static void gone() {}
+
+        @Deprecated
+        static void aging() {}
+      }
+      """);
 
   @Test
   void examplesHold() {
@@ -45,15 +53,7 @@ class DeprecatedUsageRuleTest {
         """);
   }
 
-  private static final Map<String, String> OLD = Map.of("Old.java", """
-      class Old {
-        @Deprecated(forRemoval = true)
-        static void gone() {}
-
-        @Deprecated
-        static void aging() {}
-      }
-      """);
+  private final RuleHarness harness = RuleHarness.of(new DeprecatedUsageRule());
 
   private Map<String, String> withOld(String other) {
     Map<String, String> files = new LinkedHashMap<>(OLD);

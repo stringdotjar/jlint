@@ -27,10 +27,10 @@ import org.junit.jupiter.api.io.TempDir;
 
 class FatJarTest {
 
-  private static final String SERVICE = "META-INF/services/io.github.stringdotjar.jlint.api.RuleProvider";
-
   @TempDir
   Path dir;
+
+  private static final String SERVICE = "META-INF/services/io.github.stringdotjar.jlint.api.RuleProvider";
 
   private static Path jar() {
     return Path.of(System.getProperty("jlint.fatJar"));

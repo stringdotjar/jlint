@@ -17,12 +17,12 @@ import org.junit.jupiter.api.io.TempDir;
 
 class PluginIntegrationTest {
 
-  private static final String CONFIG = "extends: []\nrules:\n  fixture/no-todo: error\n";
-  private static final String TODO_SOURCE = "package p;\n\npublic class A {\n  // TODO write this\n}\n";
-  private static final String CLEAN_SOURCE = "package p;\n\npublic class A {}\n";
-
   @TempDir
   Path dir;
+  private static final String CONFIG = "extends: []\nrules:\n  fixture/no-todo: error\n";
+  private static final String TODO_SOURCE = "package p;\n\npublic class A {\n  // TODO write this\n}\n";
+
+  private static final String CLEAN_SOURCE = "package p;\n\npublic class A {}\n";
 
   private Fixture fixture(String extraBuild, String source) {
     return new Fixture(dir).project(extraBuild).write("jlint.yml", CONFIG).write("src/main/java/p/A.java", source);

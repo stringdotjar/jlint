@@ -26,7 +26,36 @@ class NullabilityAnnotationsRuleTest {
 
       """;
 
-  private final RuleHarness harness = RuleHarness.of(new NullabilityAnnotationsRule());
+  private static final String MEMBERS = """
+      public class Test {
+        public String pub() { return ""; }
+        protected String prot() { return ""; }
+        String pack() { return ""; }
+        private String priv() { return ""; }
+
+        static class Hidden {
+          public String inner() { return ""; }
+        }
+
+        public static class Visible {
+          public String inner() { return ""; }
+        }
+
+        public interface Api {
+          String get();
+        }
+
+        void local() {
+          Object o = new Object() {
+            public String toString() { return ""; }
+          };
+        }
+      }
+
+      class Internal {
+        public String hidden() { return ""; }
+      }
+      """;
 
   @Test
   void examplesHold() {
@@ -81,36 +110,7 @@ class NullabilityAnnotationsRuleTest {
         """);
   }
 
-  private static final String MEMBERS = """
-      public class Test {
-        public String pub() { return ""; }
-        protected String prot() { return ""; }
-        String pack() { return ""; }
-        private String priv() { return ""; }
-
-        static class Hidden {
-          public String inner() { return ""; }
-        }
-
-        public static class Visible {
-          public String inner() { return ""; }
-        }
-
-        public interface Api {
-          String get();
-        }
-
-        void local() {
-          Object o = new Object() {
-            public String toString() { return ""; }
-          };
-        }
-      }
-
-      class Internal {
-        public String hidden() { return ""; }
-      }
-      """;
+  private final RuleHarness harness = RuleHarness.of(new NullabilityAnnotationsRule());
 
   private static List<Integer> lines(List<Finding> findings) {
     return findings.stream().map(f -> f.range().startLine()).sorted().toList();

@@ -13,13 +13,16 @@ import com.sun.source.util.TreePath;
 import io.github.stringdotjar.jlint.api.FileCheck;
 import io.github.stringdotjar.jlint.api.Fix;
 import io.github.stringdotjar.jlint.api.Level;
+import io.github.stringdotjar.jlint.api.Prose;
 import io.github.stringdotjar.jlint.api.Rule;
 import io.github.stringdotjar.jlint.api.RuleRegistry;
+import io.github.stringdotjar.jlint.api.SourceComment;
 import io.github.stringdotjar.jlint.api.TextEdit;
 import io.github.stringdotjar.jlint.api.Tier;
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.util.Arrays;
 import java.util.List;
 import java.util.Set;
 import java.util.concurrent.atomic.AtomicInteger;
@@ -142,8 +145,8 @@ class CacheTest {
     assertEquals(4, starts.get());
     run("", request(), new ProseSource() {
       @Override
-      public List<io.github.stringdotjar.jlint.api.Prose> extract(Path file, String source,
-          List<io.github.stringdotjar.jlint.api.SourceComment> comments) {
+      public List<Prose> extract(Path file, String source,
+          List<SourceComment> comments) {
         return List.of();
       }
 
@@ -174,7 +177,7 @@ class CacheTest {
     assertEquals(2, entries.size());
     Files.write(entries.get(0), new byte[] {1, 2, 3});
     byte[] valid = Files.readAllBytes(entries.get(1));
-    Files.write(entries.get(1), java.util.Arrays.copyOf(valid, valid.length / 2));
+    Files.write(entries.get(1), Arrays.copyOf(valid, valid.length / 2));
     LintResult second = run("", request());
     assertEquals(4, starts.get());
     assertEquals(0, second.filesCached());
@@ -194,7 +197,7 @@ class CacheTest {
     }
     for (Path entry : entries) {
       byte[] valid = Files.readAllBytes(entry);
-      byte[] extra = java.util.Arrays.copyOf(valid, valid.length + 1);
+      byte[] extra = Arrays.copyOf(valid, valid.length + 1);
       Files.write(entry, extra);
     }
     assertEquals(0, run("", request()).filesCached());

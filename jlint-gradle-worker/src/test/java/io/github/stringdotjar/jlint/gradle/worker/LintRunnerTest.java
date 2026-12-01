@@ -28,10 +28,10 @@ import org.junit.jupiter.api.io.TempDir;
 
 class LintRunnerTest {
 
-  private static final String CONFIG = "extends: []\nrules:\n  fixture/no-todo: error\n";
-
   @TempDir
   Path dir;
+
+  private static final String CONFIG = "extends: []\nrules:\n  fixture/no-todo: error\n";
 
   private final ByteArrayOutputStream captured = new ByteArrayOutputStream();
   private PrintStream original;

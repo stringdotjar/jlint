@@ -16,7 +16,29 @@ import org.junit.jupiter.api.Test;
 
 class FieldLayoutRuleTest {
 
-  private final RuleHarness harness = RuleHarness.of(new FieldLayoutRule());
+  private static final String SPLIT = """
+      class A {
+        public static final long A = 1L;
+        public static final int B = 2;
+        public static String c = "x";
+        public static char d = 'v';
+        protected static double e = 1.0;
+        static final double F = 1.0;
+        static final float G = 9.8f;
+        private static Object h = null;
+        private static byte i = 1;
+
+        public final long j;
+        private double k;
+        public int l;
+        protected float m;
+        private String n;
+        public short o;
+        private char p;
+        public boolean q;
+        private byte r;
+      }
+      """;
 
   private static int problems(Map<String, Object> options) {
     return RuleHarness.problems(new FieldLayoutRule(), options).size();
@@ -233,32 +255,10 @@ class FieldLayoutRuleTest {
     tiers.assertClean("class A { boolean a; int b; long c; String s; double d; }");
   }
 
-  private static final String SPLIT = """
-      class A {
-        public static final long A = 1L;
-        public static final int B = 2;
-        public static String c = "x";
-        public static char d = 'v';
-        protected static double e = 1.0;
-        static final double F = 1.0;
-        static final float G = 9.8f;
-        private static Object h = null;
-        private static byte i = 1;
-
-        public final long j;
-        private double k;
-        public int l;
-        protected float m;
-        private String n;
-        public short o;
-        private char p;
-        public boolean q;
-        private byte r;
-      }
-      """;
-
   private static final Map<String, Object> SPLIT_OPTIONS =
       Map.of("static-sort-by", List.of("access", "tier"), "instance-sort-by", List.of("tier", "access"));
+
+  private final RuleHarness harness = RuleHarness.of(new FieldLayoutRule());
 
   @Test
   void staticAndInstanceGroupsUseTheirOwnKeys() {
