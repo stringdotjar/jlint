@@ -16,7 +16,10 @@ A suppression must name known rules and give a reason.
 
 ## Description
 
-A jlint:ignore comment must list at least one known rule id and explain itself after two hyphens.
+A jlint:ignore comment must list at least one known rule id and explain itself after two hyphens. A
+comment without a rule id, with an unknown rule id, or without a reason is reported, and so is an unknown
+rule id after the jlint: prefix in a SuppressWarnings annotation. A suppression without a reason still
+suppresses its findings.
 
 ## Options
 
@@ -41,11 +44,11 @@ rules:
 The reason is missing.
 
 ```java
-// jlint:ignore line-length
+// jlint:ignore need-braces
 ```
 
 ### Good
 
 ```java
-// jlint:ignore line-length -- generated table
+// jlint:ignore need-braces -- the guard reads better on one line
 ```

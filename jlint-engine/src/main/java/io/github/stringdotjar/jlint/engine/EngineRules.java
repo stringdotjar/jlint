@@ -69,10 +69,13 @@ public final class EngineRules {
       .level(Level.WARN)
       .summary("A suppression must name known rules and give a reason.")
       .description("""
-          A jlint:ignore comment must list at least one known rule id and explain itself after two hyphens.
+          A jlint:ignore comment must list at least one known rule id and explain itself after two hyphens. A
+          comment without a rule id, with an unknown rule id, or without a reason is reported, and so is an unknown
+          rule id after the jlint: prefix in a SuppressWarnings annotation. A suppression without a reason still
+          suppresses its findings.
           """)
-      .example(CodeExample.bad("// jlint:ignore line-length", "The reason is missing."))
-      .example(CodeExample.good("// jlint:ignore line-length -- generated table"))
+      .example(CodeExample.bad("// jlint:ignore need-braces", "The reason is missing."))
+      .example(CodeExample.good("// jlint:ignore need-braces -- the guard reads better on one line"))
       .build();
 
   /** The metadata of {@link #UNUSED_SUPPRESSION}. */
@@ -82,8 +85,20 @@ public final class EngineRules {
       .summary("A suppression must suppress something.")
       .description("""
           A suppression comment or SuppressWarnings annotation did not match any finding. Remove it so it cannot hide
-          a future problem by accident.
+          a future problem by accident. A suppression of a rule that did not run on the file, for example because
+          it is turned off there, is never reported.
           """)
+      .example(CodeExample.bad("""
+          class A {
+            // jlint:ignore upper-ell -- old literal
+            long n = 0L;
+          }
+          """, "The literal already uses an uppercase L, so the suppression hides nothing."))
+      .example(CodeExample.good("""
+          class A {
+            long n = 0L;
+          }
+          """))
       .build();
 
   /** The metadata of {@link #TYPED_ERRORS}. */

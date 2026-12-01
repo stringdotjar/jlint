@@ -17,7 +17,8 @@ A suppression must suppress something.
 ## Description
 
 A suppression comment or SuppressWarnings annotation did not match any finding. Remove it so it cannot hide
-a future problem by accident.
+a future problem by accident. A suppression of a rule that did not run on the file, for example because
+it is turned off there, is never reported.
 
 ## Options
 
@@ -33,4 +34,25 @@ Every option with its default value:
 rules:
   jlint/unused-suppression:
     level: warn
+```
+
+## Examples
+
+### Bad
+
+The literal already uses an uppercase L, so the suppression hides nothing.
+
+```java
+class A {
+  // jlint:ignore upper-ell -- old literal
+  long n = 0L;
+}
+```
+
+### Good
+
+```java
+class A {
+  long n = 0L;
+}
 ```
