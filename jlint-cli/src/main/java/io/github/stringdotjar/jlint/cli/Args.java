@@ -51,7 +51,7 @@ final class Args {
         continue;
       }
       String name;
-      @Nullable String inline = null;
+      String inline = null;
       if (token.startsWith("--")) {
         int eq = token.indexOf('=');
         name = eq < 0 ? token.substring(2) : token.substring(2, eq);
@@ -108,7 +108,7 @@ final class Args {
    * @return the value, or {@code null} if the option was not given
    */
   @Nullable String value(String name) {
-    @Nullable String found = null;
+    String found = null;
     for (Opt opt : ordered) {
       if (opt.name.equals(name)) {
         found = opt.value;
