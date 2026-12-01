@@ -10,14 +10,23 @@ import java.io.IOException;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.util.Set;
 import org.jspecify.annotations.Nullable;
 
 /** The {@code jlint schema} command. */
-final class SchemaCommand {
+final class SchemaCommand extends RuleCommand {
 
-  private SchemaCommand() {}
+  SchemaCommand() {
+    super("schema", "schema", "Print the JSON Schema of jlint.yml.", """
+        Usage: jlint schema [--output <file>]
 
-  static int run(Env env, Rules rules) throws UsageException, IOException {
+        Prints the JSON Schema of jlint.yml for editor completion; it includes the options of every rule that
+        is available, including those from --rules-path.
+        """, Set.of(), Set.of("output"));
+  }
+
+  @Override
+  int run(Env env, Rules rules) throws UsageException, IOException {
     String schema = JsonSchemaGenerator.generate(rules.registry().metas()) + "\n";
     @Nullable String output = env.args().value("output");
     if (output == null) {

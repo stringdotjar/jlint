@@ -17,17 +17,33 @@ import java.util.Set;
 import org.jspecify.annotations.Nullable;
 
 /** The {@code jlint check} command. */
-final class CheckCommand {
+final class CheckCommand extends LintCommand {
 
-  static final Set<String> FLAGS =
-      Setup.union(Setup.FLAGS, Setup.union(Setup.BASELINE_FLAGS, Set.of("changed")));
-  static final Set<String> VALUED =
-      Setup.union(Setup.VALUED, Setup.union(Setup.BASELINE_VALUED,
-          Set.of("format", "output", "report", "max-warnings")));
+  CheckCommand() {
+    super("check", "Lint Java files and report the findings.", """
+        Usage: jlint check [options] [paths...]
 
-  private CheckCommand() {}
+        Lints Java files and reports the findings. Paths are files or directories; the default is '.'. Files
+        matching the config's exclude patterns are skipped.
 
-  static int run(Env env, Rules rules) throws UsageException, ConfigException, IOException {
+        Options:
+          --changed             Lint only the files git reports as modified, added or untracked (needs git).
+          --format <format>     console (default), json, sarif or github.
+          --output <file>       Writes the report of the --format just before it to a file instead of stdout.
+          --report <fmt>=<file> Shorthand for '--format <fmt> --output <file>'. Repeatable.
+          --max-warnings <n>    Fail (exit 1) when there are more than n warnings.
+        """ + LINT_OPTIONS + BASELINE_OPTIONS + """
+
+        Reports: every --format without a following --output goes to stdout (at most one; the default is
+        console), every --format with --output or --report goes to its file in addition. Relative files resolve
+        against the base directory and their directories are created.
+
+        Exit status: 1 when any finding has level error, or warnings exceed --max-warnings.
+        """, true, Set.of("changed"), Set.of("format", "output", "report", "max-warnings"));
+  }
+
+  @Override
+  int run(Env env, Rules rules) throws UsageException, ConfigException, IOException {
     List<Reports.Target> targets = Reports.parse(env);
     @Nullable String limitText = env.args().value("max-warnings");
     int limit = -1;
@@ -41,7 +57,7 @@ final class CheckCommand {
         throw new UsageException("--max-warnings must not be negative, but was " + limit + ".");
       }
     }
-    Setup.Prepared prepared = Setup.prepare(env, rules, true);
+    Setup.Prepared prepared = prepare(env, rules);
     LintResult result = prepared.linter().lint(prepared.request());
     for (String note : result.notes()) {
       env.status(note);

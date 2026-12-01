@@ -13,14 +13,13 @@ import java.io.PrintStream;
 import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.List;
-import java.util.Map;
 import java.util.Set;
 
 /**
  * The entry point of the {@code jlint} command.
  *
  * <p>The command word picks what to do: {@code check}, {@code fix}, {@code baseline}, {@code explain},
- * {@code rules}, {@code schema} or {@code init}. Run {@code jlint --help} for the options of each. The exit status is
+ * {@code rules}, {@code schema} or {@code init} (the commands live in {@link CommandRegistry}). Run {@code jlint --help} for the options of each. The exit status is
  * {@link #EXIT_OK} when the run is clean, {@link #EXIT_FINDINGS} when it found lint errors, and {@link #EXIT_USAGE}
  * for bad arguments, an invalid configuration or an I/O problem.
  *
@@ -43,28 +42,10 @@ public final class Main {
   public static final int EXIT_USAGE = 2;
 
   /** The usage text printed when the arguments name no command. */
-  public static final String USAGE = Help.USAGE;
+  public static final String USAGE = Help.usage(CommandRegistry.STANDARD);
 
   private static final Set<String> GLOBAL_FLAGS = Set.of("quiet", "no-cache", "help", "version");
   private static final Set<String> GLOBAL_VALUED = Set.of("config", "base-dir", "cache-dir", "rules-path");
-
-  private static final Map<String, Set<String>> FLAGS = Map.of(
-      "check", CheckCommand.FLAGS,
-      "fix", FixCommand.FLAGS,
-      "baseline", BaselineCommand.FLAGS,
-      "explain", Set.of(),
-      "rules", Set.of(),
-      "schema", Set.of(),
-      "init", Set.of("force"));
-
-  private static final Map<String, Set<String>> VALUED = Map.of(
-      "check", CheckCommand.VALUED,
-      "fix", FixCommand.VALUED,
-      "baseline", BaselineCommand.VALUED,
-      "explain", Set.of(),
-      "rules", Set.of("format"),
-      "schema", Set.of("output"),
-      "init", Set.of());
 
   private Main() {}
 
@@ -126,47 +107,32 @@ public final class Main {
         return EXIT_OK;
       }
       if (global.has("help")) {
-        out.print(Help.USAGE);
+        out.print(USAGE);
         return EXIT_OK;
       }
       if (!global.positionals().isEmpty()) {
         throw new UsageException("Unexpected argument '" + global.positionals().get(0) + "'.");
       }
-      err.print(Help.USAGE);
+      err.print(USAGE);
       return EXIT_USAGE;
     }
     String name = args.get(index);
-    if (!FLAGS.containsKey(name)) {
-      throw new UsageException("Unknown command '" + name + "'." + Suggestions.hint(name, FLAGS.keySet())
-          + " Run 'jlint --help' for the list of commands.");
-    }
+    CommandRegistry registry = CommandRegistry.STANDARD;
+    Command command = registry.find(name).orElseThrow(() -> new UsageException("Unknown command '" + name + "'."
+        + Suggestions.hint(name, registry.names()) + " Run 'jlint --help' for the list of commands."));
     List<String> rest = new ArrayList<>(args);
     rest.remove(index);
-    Set<String> flags = Setup.union(GLOBAL_FLAGS, FLAGS.get(name));
-    Set<String> valued = Setup.union(GLOBAL_VALUED, VALUED.get(name));
-    Args parsed = Args.parse(rest, flags, valued);
-    Env env = new Env(out, err, cwd, parsed);
+    Args parsed = Args.parse(rest, Command.union(GLOBAL_FLAGS, command.flags()),
+        Command.union(GLOBAL_VALUED, command.valued()));
     if (parsed.has("version")) {
       out.println("jlint " + Version.get());
       return EXIT_OK;
     }
     if (parsed.has("help")) {
-      out.print(Help.command(name));
+      out.print(Help.command(command));
       return EXIT_OK;
     }
-    if (name.equals("init")) {
-      return InitCommand.run(env);
-    }
-    try (Rules rules = Rules.open(env)) {
-      return switch (name) {
-        case "check" -> CheckCommand.run(env, rules);
-        case "fix" -> FixCommand.run(env, rules);
-        case "baseline" -> BaselineCommand.run(env, rules);
-        case "explain" -> ExplainCommand.run(env, rules);
-        case "rules" -> RulesCommand.run(env, rules);
-        default -> SchemaCommand.run(env, rules);
-      };
-    }
+    return command.execute(new Env(out, err, cwd, parsed));
   }
 
   private static int commandIndex(List<String> args) {

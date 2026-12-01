@@ -17,18 +17,28 @@ import java.util.Set;
 import org.jspecify.annotations.Nullable;
 
 /** The {@code jlint fix} command. */
-final class FixCommand {
-
-  static final Set<String> FLAGS =
-      Setup.union(Setup.FLAGS, Setup.union(Setup.BASELINE_FLAGS, Set.of("dry-run", "changed")));
-  static final Set<String> VALUED =
-      Setup.union(Setup.VALUED, Setup.union(Setup.BASELINE_VALUED, Set.of("passes")));
+final class FixCommand extends LintCommand {
 
   private static final int DEFAULT_PASSES = 10;
 
-  private FixCommand() {}
+  FixCommand() {
+    super("fix", "Apply the safe automatic fixes.", """
+        Usage: jlint fix [options] [paths...]
 
-  static int run(Env env, Rules rules) throws UsageException, ConfigException, IOException {
+        Applies the safe automatic fixes in place, repeating until no fix is left or --passes is reached.
+
+        Options:
+          --dry-run             Print a unified diff and change nothing; exit 1 if there would be changes.
+          --passes <n>          The maximum number of passes (default 10).
+          --changed             Fix only the files git reports as modified, added or untracked.
+        """ + LINT_OPTIONS + BASELINE_OPTIONS + """
+
+        Exit status: 1 when a dry run would change files or errors remain after fixing.
+        """, true, Set.of("dry-run", "changed"), Set.of("passes"));
+  }
+
+  @Override
+  int run(Env env, Rules rules) throws UsageException, ConfigException, IOException {
     int passes = DEFAULT_PASSES;
     @Nullable String passesText = env.args().value("passes");
     if (passesText != null) {
@@ -42,7 +52,7 @@ final class FixCommand {
       }
     }
     boolean dryRun = env.args().has("dry-run");
-    Setup.Prepared prepared = Setup.prepare(env, rules, true);
+    Setup.Prepared prepared = prepare(env, rules);
     FixResult fixed = prepared.linter().fix(prepared.request(), passes, dryRun);
     String diff = fixed.diff();
     if (dryRun && diff != null && !diff.isEmpty()) {

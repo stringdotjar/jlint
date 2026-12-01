@@ -10,9 +10,10 @@ import java.io.IOException;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.util.Set;
 
 /** The {@code jlint init} command. */
-final class InitCommand {
+final class InitCommand extends Command {
 
   static final String TEMPLATE = """
       # The jlint configuration. Run 'jlint schema --output jlint.schema.json' and point your editor at the file
@@ -47,9 +48,17 @@ final class InitCommand {
       # baseline: jlint-baseline.yml
       """;
 
-  private InitCommand() {}
+  InitCommand() {
+    super("init", "init", "Write a starter jlint.yml.", """
+        Usage: jlint init [--force]
 
-  static int run(Env env) throws UsageException, IOException {
+        Writes a commented starter jlint.yml into the base directory. It refuses to replace an existing
+        jlint.yml or jlint.yaml unless --force is given.
+        """, Set.of("force"), Set.of());
+  }
+
+  @Override
+  int execute(Env env) throws UsageException, IOException {
     Path dir = env.baseDir();
     if (!env.args().positionals().isEmpty()) {
       throw new UsageException("init takes no arguments, but got '" + env.args().positionals().get(0) + "'.");

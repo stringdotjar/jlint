@@ -12,14 +12,22 @@ import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import org.jspecify.annotations.Nullable;
 
 /** The {@code jlint rules} command. */
-final class RulesCommand {
+final class RulesCommand extends RuleCommand {
 
-  private RulesCommand() {}
+  RulesCommand() {
+    super("rules", "rules", "List every available rule.", """
+        Usage: jlint rules [--format text|json]
 
-  static int run(Env env, Rules rules) throws UsageException {
+        Lists every rule with its category, tier, default level and summary.
+        """, Set.of(), Set.of("format"));
+  }
+
+  @Override
+  int run(Env env, Rules rules) throws UsageException {
     if (!env.args().positionals().isEmpty()) {
       throw new UsageException("rules takes no arguments, but got '" + env.args().positionals().get(0) + "'.");
     }

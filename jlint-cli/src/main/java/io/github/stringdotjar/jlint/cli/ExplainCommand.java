@@ -15,11 +15,18 @@ import java.util.Map;
 import java.util.Optional;
 
 /** The {@code jlint explain} command. */
-final class ExplainCommand {
+final class ExplainCommand extends RuleCommand {
 
-  private ExplainCommand() {}
+  ExplainCommand() {
+    super("explain", "explain <rule-id>", "Describe one rule: options, defaults and examples.", """
+        Usage: jlint explain <rule-id>
 
-  static int run(Env env, Rules rules) throws UsageException {
+        Prints the summary, description, category, tier, default level, options and examples of a rule.
+        """);
+  }
+
+  @Override
+  int run(Env env, Rules rules) throws UsageException {
     List<String> words = env.args().positionals();
     if (words.size() != 1) {
       throw new UsageException("explain needs exactly one rule id, for example 'jlint explain line-length'.");

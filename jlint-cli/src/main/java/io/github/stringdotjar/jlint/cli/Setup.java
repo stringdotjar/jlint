@@ -41,36 +41,7 @@ import org.jspecify.annotations.Nullable;
  */
 final class Setup {
 
-  /** The options without a value that every linting command accepts. */
-  static final Set<String> FLAGS = Set.of("typed", "clear-cache");
-
-  /** The options with a value that every linting command accepts. */
-  static final Set<String> VALUED = Set.of("classpath", "release", "rule");
-
-  /**
-   * The baseline options without a value, for the commands that read a baseline.
-   *
-   * <p>{@code jlint baseline} leaves them out, because it always records every finding and never reads a baseline.
-   */
-  static final Set<String> BASELINE_FLAGS = Set.of("no-baseline");
-
-  /** The baseline options with a value, for the commands that read a baseline. */
-  static final Set<String> BASELINE_VALUED = Set.of("baseline");
-
   private Setup() {}
-
-  /**
-   * Merges two option name sets.
-   *
-   * @param first the first set
-   * @param second the second set
-   * @return an immutable set with the names of both
-   */
-  static Set<String> union(Set<String> first, Set<String> second) {
-    Set<String> all = new TreeSet<>(first);
-    all.addAll(second);
-    return Set.copyOf(all);
-  }
 
   /**
    * Prepares a linting run.

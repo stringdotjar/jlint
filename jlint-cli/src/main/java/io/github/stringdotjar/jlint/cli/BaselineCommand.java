@@ -15,15 +15,23 @@ import java.util.Set;
 import org.jspecify.annotations.Nullable;
 
 /** The {@code jlint baseline} command. */
-final class BaselineCommand {
+final class BaselineCommand extends LintCommand {
 
-  static final Set<String> FLAGS = Setup.FLAGS;
-  static final Set<String> VALUED = Setup.union(Setup.VALUED, Set.of("output"));
+  BaselineCommand() {
+    super("baseline", "Record the current findings so that only new ones fail.", """
+        Usage: jlint baseline [options] [paths...]
 
-  private BaselineCommand() {}
+        Records every current finding so that later runs only report new ones.
 
-  static int run(Env env, Rules rules) throws UsageException, ConfigException, IOException {
-    Setup.Prepared prepared = Setup.prepare(env, rules, false);
+        Options:
+          --output <file>       Where to write the baseline. Default: the config's baseline, else
+                                jlint-baseline.yml next to the config file.
+        """ + LINT_OPTIONS, false, Set.of(), Set.of("output"));
+  }
+
+  @Override
+  int run(Env env, Rules rules) throws UsageException, ConfigException, IOException {
+    Setup.Prepared prepared = prepare(env, rules);
     @Nullable String given = env.args().value("output");
     Path file = given != null ? env.resolve(given)
         : prepared.config().baseline().orElse(prepared.config().baseDirectory().resolve(Baseline.FILE_NAME));
