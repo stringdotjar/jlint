@@ -13,6 +13,8 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.util.List;
 import java.util.Set;
+
+import org.jspecify.annotations.NonNull;
 import org.junit.jupiter.api.Test;
 
 class CommandRegistryTest {
@@ -69,7 +71,7 @@ class CommandRegistryTest {
     }
 
     @Override
-    int execute(Env env) {
+    int execute(@NonNull Env env) {
       return Main.EXIT_OK;
     }
   }

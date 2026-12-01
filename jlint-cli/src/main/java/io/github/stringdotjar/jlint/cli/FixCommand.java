@@ -14,7 +14,6 @@ import io.github.stringdotjar.jlint.report.ReportFormat;
 import java.io.IOException;
 import java.util.List;
 import java.util.Set;
-import org.jspecify.annotations.Nullable;
 
 /** The {@code jlint fix} command. */
 final class FixCommand extends LintCommand {
@@ -40,7 +39,7 @@ final class FixCommand extends LintCommand {
   @Override
   int run(Env env, Rules rules) throws UsageException, ConfigException, IOException {
     int passes = DEFAULT_PASSES;
-    @Nullable String passesText = env.args().value("passes");
+    String passesText = env.args().value("passes");
     if (passesText != null) {
       try {
         passes = Integer.parseInt(passesText.strip());

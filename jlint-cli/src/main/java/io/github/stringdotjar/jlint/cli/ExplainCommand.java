@@ -31,7 +31,7 @@ final class ExplainCommand extends RuleCommand {
     if (words.size() != 1) {
       throw new UsageException("explain needs exactly one rule id, for example 'jlint explain line-length'.");
     }
-    String id = words.get(0);
+    String id = words.getFirst();
     Optional<RuleMeta> found = rules.registry().meta(id);
     if (found.isEmpty()) {
       List<String> known = new ArrayList<>();
@@ -47,7 +47,7 @@ final class ExplainCommand extends RuleCommand {
 
   static String describe(RuleMeta meta, String provider) {
     StringBuilder out = new StringBuilder();
-    out.append(meta.id()).append('\n').append("=".repeat(meta.id().length())).append("\n\n");
+    out.append(meta.id()).append('\n').repeat("=", meta.id().length()).append("\n\n");
     out.append(meta.summary()).append("\n\n");
     out.append("Category:      ").append(meta.category().id()).append('\n');
     out.append("Tier:          ").append(meta.tier().id()).append('\n');
