@@ -74,17 +74,20 @@ Then run the checks:
 ```
 
 The linter runs in a forked worker on the project's Java toolchain and needs Java 25 there; Gradle itself may run on
-Java 17 or newer. The `jlint { }` block sets the configuration file, typed analysis, the warning limit, the baseline
-and the reports:
+Java 17 or newer. The `jlint { }` block sets the configuration file, the linter version, typed analysis, the warning
+limit, the baseline, the cache, the fix passes and the reports. Every setting has a default, so the block is optional:
 
 ```kotlin
 jlint {
   configFile = layout.projectDirectory.file("jlint.yml") // default: jlint.yml of the root, then of the project
+  toolVersion = "1.0.0"                                  // default: the version of the plugin
   typed = false                                          // true runs the typed rules with the compile class path
   ignoreFailures = false
   maxWarnings = 10                                       // more warnings than this fail the build
   baseline = layout.projectDirectory.file("jlint-baseline.yml") // default: jlint-baseline.yml next to jlint.yml
   useBaseline = true                                            // false reports every finding
+  cacheDir = layout.buildDirectory.dir("jlint-cache")           // the incremental cache (this is the default)
+  fixPasses = 10                                                // the most fix passes jlintFix makes
   reports {
     console { required = true }
     json { required = true }
@@ -93,6 +96,10 @@ jlint {
   }
 }
 ```
+
+Each lint task writes its JSON and SARIF reports to `build/reports/jlint/<task>.json` and `<task>.sarif`; set
+`outputLocation` on a report to choose another directory. A single lint task can override these defaults in its own
+`reports { }` block, where `outputLocation` is a file.
 
 The plugin adds `jlint<SourceSet>`, `jlintFix<SourceSet>` and `jlintBaseline<SourceSet>` tasks for each source set,
 plus `jlintCheck`, `jlintFix` and `jlintBaseline` for all of them. Third-party rule jars go into the `jlint`
@@ -107,6 +114,8 @@ Java 25 or newer. You can also run the single jar inside it directly with `java 
 jlint init                      # write a commented starter jlint.yml
 jlint check                     # lint the current directory
 jlint check --changed           # only the files git reports as changed
+jlint check --report sarif=build/jlint.sarif   # console output plus a SARIF file
+jlint baseline                  # record the current findings in jlint-baseline.yml
 jlint fix --dry-run             # show the safe fixes as a diff
 jlint explain field-layout      # what a rule checks, its options and examples
 jlint rules                     # list every rule
@@ -114,8 +123,8 @@ jlint schema --output jlint.schema.json
 ```
 
 The exit status is `0` when the run is clean (or has only warnings within `--max-warnings`), `1` when there are
-errors, and `2` for bad usage, an invalid configuration or an I/O problem. Run `jlint <command> --help` for every
-option of a command.
+errors, and `2` for bad usage, an invalid configuration or an I/O problem. Every command accepts `--config <file>`,
+`--base-dir <dir>`, `--rules-path <jars>` and `--quiet`; run `jlint <command> --help` for every option of a command.
 
 ## Documentation
 

@@ -12,10 +12,15 @@ The first stable release.
 
 - **Gradle plugin** `io.github.stringdotjar.jlint`. It adds `jlint<SourceSet>`, `jlintFix<SourceSet>` and
   `jlintBaseline<SourceSet>` tasks for each source set, plus `jlintCheck`, `jlintFix` and `jlintBaseline`, and hooks
-  `jlintCheck` into `check`. The linter runs in a forked worker on the project's Java toolchain.
+  `jlintCheck` into `check`. The linter runs in a forked worker on the project's Java toolchain. The `jlint { }`
+  block sets `configFile`, `toolVersion`, `typed`, `ignoreFailures`, `maxWarnings`, `baseline`, `useBaseline`,
+  `cacheDir`, `fixPasses` and the default `reports`, and third-party rule jars go into the `jlint` configuration.
 - **Command-line tool** `jlint` with the commands `check`, `fix`, `baseline`, `init`, `explain`, `rules` and `schema`, shipped as
   a single runnable jar (`jlint-cli-1.0.0-all.jar`) and as a zip with `bin/jlint` and `bin/jlint.bat` wrappers.
-  Exit status is `0` for a clean run, `1` for errors and `2` for bad usage or an invalid configuration.
+  Exit status is `0` for a clean run, `1` for errors and `2` for bad usage or an invalid configuration. Options
+  include `--changed` (only the files git reports as changed), `--rule` (run one rule), `--report <format>=<file>`,
+  `--max-warnings`, `--typed` with `--classpath`, and the global `--config`, `--base-dir`, `--rules-path`,
+  `--cache-dir`, `--no-cache` and `--quiet`.
 - **YAML configuration** in one `jlint.yml`: the `jlint:recommended` and `jlint:strict` presets, `extends`, per-rule
   levels and options, per-path `overrides`, `exclude` patterns, and a generated JSON Schema so editors complete rule
   ids and options.
@@ -37,6 +42,8 @@ The first stable release.
 - **Safe fixes** with `jlint fix` and `./gradlew jlintFix`, including a `--dry-run` (`--preview` in
   Gradle, because Gradle keeps `--dry-run` for itself) that prints a diff.
 - **Incremental cache** that skips files that did not change.
+- **Notes**, one-line remarks about the whole run (such as skipped typed rules or the baseline file in use) that are
+  printed once, never fail the run, and are hidden by `--quiet`. Rules add them with `RuleContext.note(...)`.
 - **Reports** as console text, JSON, SARIF 2.1.0 and GitHub Actions annotations.
 - **Extension point** for third-party rule sets through the `RuleProvider` service interface.
 - **Scoped tag checks.** `doc-tags` takes the options `scope` (default `public`) and `skip-overrides` (default on),
